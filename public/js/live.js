@@ -16,6 +16,14 @@ const sym = s => (s ? coin(String(s)) : `<span class="coin empty">— <small>${t
 const ks = id => ((LIVE.data && LIVE.data.kill_switches) || []).find(k => k.id === id);
 const isOn = id => { const k = ks(id); return k ? k.state === 'on' : null; };
 
+const ST = { nominated: ['مرشّحة', 'nominated'], open: ['مفتوحة', 'open'], closed: ['مغلقة', 'closed'], empty: ['فارغة', 'empty'] };
+const stLabel = s => (s == null ? nd() : esc(ST[s] ? t(...ST[s]) : s));
+const unlockLabel = u => (u === 'open' ? `<b class="good">${t('مفتوحة', 'open')}</b>` : u === 'closed' ? `<b class="bad">${t('مغلقة (فك/إسقاط خلال 48 س)', 'closed (unlock/airdrop <48h)')}</b>` : nd());
+const vsLabel = v => (v === 'above' ? `<span class="sm pos">${t('فوق 65', 'above 65')}</span>` : v === 'equal' ? `<span class="sm">${t('= 65', '= 65')}</span>` : v === 'below' ? `<span class="sm neg">${t('تحت 65', 'below 65')}</span>` : '');
+const filled = () => ((LIVE.data && LIVE.data.squares) || []).map((s, i) => ({ ...s, i })).filter(s => s.symbol);
+const emptyRound = () => `<div class="nodata">${t('لا يوجد مرشح في هذه الجولة حتى الآن — الخانات الست فارغة.', 'No candidate in this round yet — all six squares are empty.')}</div>`;
+const sumPct = rows => rows.reduce((a, x) => a + (+x.pnl_pct || 0), 0);
+
 /* "YYYY-MM-DD HH:MM" from the relay is Riyadh time already (the round page shows it that way). */
 const hm = s => (s ? esc(String(s).slice(11, 16)) : '—');
 function minsLeft(end) {
@@ -80,7 +88,7 @@ const R = {
       <div class="kv"><div><span>${t('رقم الجولة', 'round #')}</span><b><bdi class="n">${esc(r.index ?? '—')}</bdi></b></div>
       <div><span>${t('الحالة', 'status')}</span><b>${r.status === 'open' ? `<span class="good">${t('مفتوحة', 'open')}</span>` : esc(r.status || NODATA())}</b></div>
       <div><span>${t('المتبقي', 'left')}</span><b>${left == null ? nd() : left >= 0 ? `<bdi class="n">${left}</bdi> ${t('د', 'min')}` : t('انتهت — بانتظار الجولة التالية', 'ended — waiting for next')}</b></div>
-      <div><span>${t('البلوك', 'block')}</span><b>${r.block == null ? nd() : `<bdi class="n">${esc(JSON.stringify(r.block))}</bdi>`}</b></div></div>
+      <div><span>${t('سبب منع الدخول', 'entries blocked by')}</span><b>${r.block == null ? `<span class="good">${t('لا يوجد', 'none')}</span>` : `<span class="bad">${esc(r.block)}</span>`}</b></div></div>
       <div class="sm">${t('الجولات كل 20 دقيقة عند :00 و :20 و :40 بتوقيت الرياض.', 'Rounds every 20 min at :00, :20, :40 Riyadh time.')}</div></div>`;
   },
   squares: () => {
@@ -89,18 +97,19 @@ const R = {
     const cp = c => ['+2', '+7', '+12'].map(k => { const v = c ? c[k] : null; return `<span class="cp ${v === true || v === 'pass' ? 'ok' : v === false || v === 'fail' ? 'no' : ''}" title="${k}">${k}</span>`; }).join('');
     const allEmpty = sq.every(s => !s.symbol);
     return `${allEmpty ? `<div class="sm" style="margin-bottom:6px">${t('لا يوجد مرشح في هذه الجولة حتى الآن — الخانات الست فارغة.', 'No candidate in this round yet — all six squares are empty.')}</div>` : ''}<div class="lv-sq">${sq.map((s, i) => !s.symbol ? `<div class="sq empty"><div class="sqh"><span class="sm">${t('خانة', 'square')} <bdi class="n">${i + 1}</bdi></span><span class="st">${t('فارغة', 'empty')}</span></div>${sym(null)}</div>` : `<div class="sq ${s.status || ''}">
-      <div class="sqh"><span class="sm">${t('خانة', 'square')} <bdi class="n">${i + 1}</bdi></span><span class="st">${esc(s.status === 'empty' ? t('فارغة', 'empty') : s.status || '—')}</span></div>
+      <div class="sqh"><span class="sm">${t('خانة', 'square')} <bdi class="n">${i + 1}</bdi></span><span class="st">${stLabel(s.status)}</span></div>
       <div>${sym(s.symbol)}</div>
       <div class="kv sm"><div><span>${t('الشارت', 'chart')}</span><b>${num(s.chart, 0)}</b></div><div><span>${t('التدفقات', 'flows')}</span><b>${num(s.flows, 0)}</b></div><div><span>${t('الرياضيات', 'math')}</span><b>${num(s.math, 0)}</b></div>
-      <div><span>${t('المتوسط / 65', 'avg / 65')}</span><b>${s.average == null ? nd() : `<bdi class="n ${s.average >= 65 ? 'pos' : 'neg'}">${Number(s.average).toFixed(1)}</bdi>`}</b></div></div>
+      <div><span>${t('المتوسط / 65', 'avg / 65')}</span><b>${s.average == null ? nd() : `<bdi class="n ${s.average >= 65 ? 'pos' : 'neg'}">${Number(s.average).toFixed(1)}</bdi> ${vsLabel(s.average_vs_65)}`}</b></div></div>
       <div class="cps">${cp(s.checkpoints)}</div>
-      <div class="sm">${t('فتح Grok', 'Grok unlock')}: ${s.unlock == null ? nd() : esc(typeof s.unlock === 'object' ? JSON.stringify(s.unlock) : s.unlock)}</div></div>`).join('')}</div>
+      <div class="sm">${t('بوابة الفتح', 'unlock gate')}: ${unlockLabel(s.unlock)}</div></div>`).join('')}</div>
       <div class="sm">${t('الدخول: متوسط الشارت والتدفقات والرياضيات ≥65 + فلاتر السيولة، ثم فحوص الشارت عند +2/+7/+12 د (2 من 3)، ثم بوابة Grok، ثم أمر 3Commas.', 'Entry: equal-weight avg of chart/flows/math ≥65 + liquidity filters, then chart checks at +2/+7/+12 min (2 of 3), then the Grok gate, then the 3Commas order.')}</div>`;
   },
   open: () => {
     const d = LIVE.data; if (!d) return freshness(); const o = d.open_positions;
     if (o == null) return nd(); if (!o.length) return `<div class="nodata">${t('لا توجد صفقات مفتوحة الآن', 'No open positions now')}</div>`;
-    return `<div class="tw"><table class="t"><thead><tr><th>${t('العملة', 'coin')}</th><th>${t('الربح/الخسارة %', 'P/L %')}</th><th>${t('الحالة', 'state')}</th></tr></thead><tbody>${o.map(p => `<tr><td>${sym(p.symbol)}</td><td>${pct(p.pnl_pct)}</td><td>${esc(p.status || p.state || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="tw"><table class="t"><thead><tr><th>${t('العملة', 'coin')}</th><th>${t('سعر الدخول', 'entry')}</th><th>${t('الربح/الخسارة %', 'P/L %')}</th><th>${t('الوقف %', 'stop %')}</th></tr></thead><tbody>${o.map(p => `<tr><td>${sym(p.symbol)}</td><td>${p.entry == null ? nd() : `<bdi class="n">${esc(p.entry)}</bdi>`}</td><td>${pct(p.pnl_pct)}</td><td>${pct(p.stop_pct)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="sm">${t('غير محققة — لا تُضاف لصافي اليوم.', 'Unrealized — never added to the daily net.')}</div>`;
   },
   closed: () => {
     const d = LIVE.data; if (!d) return freshness(); const c = d.closed_today;
@@ -122,6 +131,75 @@ const R = {
     return `<div class="kv">${k.map(x => `<div><span><bdi class="n">${esc(x.id)}</bdi> <small>${esc(S.lang === 'en' ? '' : x.label || '')}</small></span><b class="n ${x.state === 'on' ? 'on' : 'off'}">${x.state === 'on' ? 'ON' : x.state === 'off' ? 'OFF' : esc(x.state || '—')}</b></div>`).join('')}</div>
       <div class="sm">${t('للقراءة فقط. لا يوجد في الموقع أي زر يغيّر هذه المفاتيح أو يرسل أمرًا.', 'Read-only. Nothing on this site can change these switches or send an order.')}</div>`;
   },
+  partners: () => {
+    const d = LIVE.data; if (!d) return freshness(); const sq = filled();
+    if (!sq.length) return emptyRound();
+    const bar = (v, cls) => `<span class="lvbar ${cls}" title="${v == null ? '' : Number(v).toFixed(0)}"><u style="width:${v == null ? 0 : Math.max(0, Math.min(100, v))}%"></u><s></s></span>`;
+    const chart = `<div class="lvbars">${sq.map(s => `<div class="lvb"><div>${sym(s.symbol)}</div>
+      <div class="lvbr"><span class="sm">${t('الشارت', 'chart')}</span>${bar(s.chart, 'c')}${num(s.chart, 0)}</div>
+      <div class="lvbr"><span class="sm">${t('التدفقات', 'flows')}</span>${bar(s.flows, 'f')}${num(s.flows, 0)}</div>
+      <div class="lvbr"><span class="sm">${t('الرياضيات', 'math')}</span>${bar(s.math, 'm')}${num(s.math, 0)}</div>
+      <div class="lvbr"><span class="sm"><b>${t('المتوسط', 'avg')}</b></span>${bar(s.average, s.average >= 65 ? 'ok' : 'no')}${s.average == null ? nd() : `<bdi class="n ${s.average >= 65 ? 'pos' : 'neg'}">${Number(s.average).toFixed(1)}</bdi>`} ${vsLabel(s.average_vs_65)}</div></div>`).join('')}</div>`;
+    return chart + `<div class="sm">${t('ChatGPT = الشارت، Claude = التدفقات، G = الرياضيات. أوزان متساوية؛ المتوسط ≥65 = دخول (A16). الخط العمودي = 65.', 'ChatGPT = chart, Claude = flows, G = math. Equal weights; average ≥65 = enter (A16). Vertical tick = 65.')}</div>`;
+  },
+  checks: () => {
+    const d = LIVE.data; if (!d) return freshness(); const sq = filled();
+    if (!sq.length) return emptyRound();
+    const cell = v => (v === true ? `<b class="good">✓</b>` : v === false ? `<b class="bad">✕</b>` : `<span class="sm">${t('بانتظار', 'pending')}</span>`);
+    return `<div class="tw"><table class="t"><thead><tr><th>${t('الخانة', 'square')}</th><th>${t('العملة', 'coin')}</th><th>+2</th><th>+7</th><th>+12</th><th>${t('النتيجة', 'result')}</th></tr></thead><tbody>${sq.map(s => { const c = s.checkpoints || {}; const vals = ['+2', '+7', '+12'].map(k => c[k]); const ok = vals.filter(v => v === true).length, no = vals.filter(v => v === false).length;
+      return `<tr><td class="n">${s.i + 1}</td><td>${sym(s.symbol)}</td>${vals.map(v => `<td>${cell(v)}</td>`).join('')}<td>${ok >= 2 ? `<b class="good">${ok}/3 ✓</b>` : no >= 2 ? `<b class="bad">${t('فشل', 'failed')} ${no}/3</b>` : `<bdi class="n">${ok}/3</bdi>`}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="sm">${t('فحوص بالكود عند +2/+7/+12 د من الجولة، النجاح 2 من 3.', 'Code checks at +2/+7/+12 min into the round, pass = 2 of 3.')}</div>`;
+  },
+  pnl: () => {
+    const d = LIVE.data; if (!d) return freshness(); const c = d.closed_today, o = d.open_positions;
+    if (c == null && o == null) return nd();
+    const cl = c || [], op = o || [];
+    const w = cl.filter(x => x.pnl_pct > 0), l = cl.filter(x => x.pnl_pct <= 0);
+    const best = cl.length ? Math.max(...cl.map(x => +x.pnl_pct || 0)) : null, worst = cl.length ? Math.min(...cl.map(x => +x.pnl_pct || 0)) : null;
+    return `<div class="kv">
+      <div><span>${t('صفقات مغلقة اليوم', 'closed today')}</span><b>${c == null ? nd() : `<bdi class="n">${cl.length}</bdi>`}</b></div>
+      <div><span>${t('رابحة / خاسرة', 'won / lost')}</span><b>${c == null ? nd() : `<bdi class="n pos">${w.length}</bdi> / <bdi class="n neg">${l.length}</bdi>`}</b></div>
+      <div><span>${t('مجموع نسب الصفقات', 'sum of trade %')}</span><b>${cl.length ? pct(sumPct(cl)) : nd()}</b></div>
+      <div><span>${t('متوسط الصفقة', 'avg trade')}</span><b>${cl.length ? pct(sumPct(cl) / cl.length) : nd()}</b></div>
+      <div><span>${t('أفضل / أسوأ', 'best / worst')}</span><b>${cl.length ? `${pct(best)} / ${pct(worst)}` : nd()}</b></div>
+      <div><span>${t('مفتوحة الآن (غير محققة)', 'open now (unrealized)')}</span><b>${o == null ? nd() : `<bdi class="n">${op.length}</bdi>${op.length ? ' · ' + pct(sumPct(op) / op.length) + ' ' + t('متوسط', 'avg') : ''}`}</b></div></div>
+      <div class="sm">${t('نسب لكل صفقة فقط — الخادم لا يرسل مبالغ ولا رأس مال، لذلك لا يُحسب الصافي بالدولار ولا «صافي % من المحفظة».', 'Per-trade percentages only — the server sends no amounts or equity, so no dollar net and no «net % of wallet» is computed.')}</div>`;
+  },
+  war: () => {
+    const d = LIVE.data; if (!d) return freshness(); const r = d.round || {}; const c = d.crash;
+    const rows = [
+      [t('حالة الحرب', 'war state'), d.war == null ? nd() : d.war === 'active' ? `<b class="bad">${t('حرب نشطة — 10 د بلا دخول', 'WAR active — 10 min no entries')}</b>` : `<b class="good">${t('صافية', 'clear')}</b>`],
+      [t('الانهيار', 'crash'), !c || c.known == null ? nd() : c.known === false ? `<b class="warn">${t('غير معروف — لا دخول', 'unknown — no entries')}</b>` : c.active ? `<b class="bad">${t('انهيار نشط — لا دخول', 'crash active — no entries')}</b>` : `<b class="good">${t('لا يوجد انهيار', 'no crash')}</b>`],
+      [t('سبب منع الدخول الآن', 'entries blocked by now'), r.block == null ? `<span class="good">${t('لا يوجد', 'none')}</span>` : `<b class="bad">${esc(r.block)}</b>`],
+      [t('الخسائر في صفقات اليوم المغلقة', 'losses among today\'s closed trades'), d.closed_today == null ? nd() : `<bdi class="n">${d.closed_today.filter(x => x.pnl_pct <= 0).length}</bdi> / <bdi class="n">${d.closed_today.length}</bdi>`],
+      [t('آخر تحديث', 'updated'), d.updated ? `<bdi class="n">${esc(d.updated)}</bdi>` : nd()],
+    ];
+    return `<div class="kv">${rows.map(x => `<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+      <div class="sm">${t('الحرب = الخسارة الثانية في آخر 5 صفقات مغلقة ← 10 د بلا دخول. الخادم يعرض الحالة الحالية فقط، لا سجلًا تاريخيًا.', 'WAR = 2nd loss in the last 5 closed trades → 10 min no entries. The server exposes the current state only, not a history.')}</div>`;
+  },
+  council: () => {
+    const d = LIVE.data; if (!d) return freshness(); const k = ks('COUNCIL_LIVE'); const sq = filled();
+    const pass = sq.filter(s => s.average != null && s.average >= 65).length;
+    return `<div class="kv">
+      <div><span><bdi class="n">COUNCIL_LIVE</bdi></span><b class="n ${k && k.state === 'on' ? 'on' : 'off'}">${k ? (k.state === 'on' ? 'ON' : k.state === 'off' ? 'OFF' : esc(k.state || '—')) : nd()}</b></div>
+      <div><span>${t('مرشحو الجولة', 'round candidates')}</span><b><bdi class="n">${sq.length}</bdi> / 6</b></div>
+      <div><span>${t('متوسط الشركاء ≥65', 'partner avg ≥65')}</span><b><bdi class="n">${pass}</bdi></b></div></div>
+      <div class="sm">${k && k.state === 'off' ? t('المجلس السباعي لا يصوّت حيًا الآن (COUNCIL_LIVE=OFF)؛ قرار الدخول في الجولة = متوسط الشركاء الثلاثة ≥65.', 'The 7-seat council is not voting live now (COUNCIL_LIVE=OFF); the round entry decision = the three partners\' average ≥65.') : t('أصوات المقاعد السبعة لا يرسلها الخادم العام بعد.', 'The public server does not send the 7 seat votes yet.')}</div>`;
+  },
+  market: () => {
+    const d = LIVE.data; if (!d) return freshness(); const c = d.crash || {};
+    const crash = c.known == null ? nd() : c.known === false ? `<b class="warn">${t('غير معروف', 'unknown')}</b>` : c.active ? `<b class="bad">ON</b>` : `<b class="good">${t('لا', 'no')}</b>`;
+    const war = d.war == null ? nd() : d.war === 'active' ? `<b class="bad">ON</b>` : `<b class="good">${t('لا', 'no')}</b>`;
+    const b = d.round && d.round.block;
+    return `<div class="kv"><div><span>${t('الانهيار', 'crash')}</span><b>${crash}</b></div><div><span>${t('الحرب', 'war')}</span><b>${war}</b></div>
+      <div><span>${t('منع الدخول (حرب/انهيار/حدود يومية/حظر الاقتراحات)', 'entry block (war/crash/daily caps/blackout)')}</span><b>${b == null ? `<span class="good">${t('لا يوجد', 'none')}</span>` : `<span class="bad">${esc(b)}</span>`}</b></div></div>`;
+  },
+  livesw: () => {
+    const d = LIVE.data; if (!d) return freshness(); const live = ks('TAKHTOUKH_LIVE'), br = ks('THREECOMMAS_SPOT_LIVE_ENABLED'), fk = ks('FORCED_ENTRY_KILL');
+    const w = x => (x == null ? nd() : `<b class="n ${x.state === 'on' ? 'on' : 'off'}">${x.state === 'on' ? 'ON' : x.state === 'off' ? 'OFF' : esc(x.state || '—')}</b>`);
+    return `<div class="kv"><div><span>${t('التداول الحقيقي', 'live trading')} <bdi class="n">TAKHTOUKH_LIVE</bdi></span>${w(live)}</div><div><span>${t('الوسيط', 'broker')} <bdi class="n">THREECOMMAS_SPOT_LIVE_ENABLED</bdi></span>${w(br)}</div><div><span>${t('إيقاف الدخول', 'entry kill')} <bdi class="n">FORCED_ENTRY_KILL</bdi></span>${w(fk)}</div><div><span>${t('الوضع', 'mode')}</span><b>${esc(d.mode || NODATA())}</b></div></div>`;
+  },
+  relay: () => (LIVE.data ? (LIVE.ok ? `<span class="good">● ${t('متصل', 'connected')}</span>` : `<span class="warn">${t('غير موثوق', 'unreliable')}</span>`) : LIVE.fails ? `<span class="warn">${t('الخادم يستيقظ…', 'server waking…')}</span>` : nd()),
   gshadow: () => {
     const d = LIVE.data; const g = d && (d.g_shadow || d.score_gap || null);
     const fields = `<div class="kv sm"><div><span><bdi class="n">G_shadow</bdi></span><b>${t('درجة G الظل لكل مرشح', 'G shadow score per candidate')}</b></div><div><span><bdi class="n">shadow_would_cross_65</bdi></span><b>${t('هل كانت ستتجاوز 65؟ (سجل فقط)', 'would it cross 65? (log only)')}</b></div></div>`;
@@ -145,6 +223,13 @@ export const livePanels = {
   closed: () => LP('closed', 'صفقات اليوم المغلقة', 'Closed today', { tipDo: ['نتائج صفقات اليوم بالنسبة المئوية فقط', "Today's results in percent only"] }),
   safety: () => LP('safety', 'الانهيار والحرب', 'Crash & war', { tipDo: ['أي منهما نشط يمنع الدخول', 'Either one active blocks entries'] }),
   gates: () => LP('gates', 'مفاتيح الإيقاف (قراءة فقط)', 'Kill switches (read-only)', { tipDo: ['حالة المفاتيح على الخادم كما هي', 'Switch states on the server, as-is'], opens: ['#master', '#master'] }),
+  partners: () => LP('partners', 'درجات ثقة الشركاء', 'Partner confidence scores', { cls: 'wide', tipDo: ['الشارت والتدفقات والرياضيات ومتوسطها مقابل 65 لكل مرشح', 'Chart, flows and math per candidate and their average vs 65'], opens: ['#partners', '#partners'] }),
+  checks: () => LP('checks', 'فحوص الشارت +2/+7/+12', 'Chart checks +2/+7/+12', { tipDo: ['نتيجة كل فحص لكل مرشح في الجولة', 'Each check result per round candidate'], opens: ['#chart', '#chart'] }),
+  pnl: () => LP('pnl', 'الربح والخسارة اليوم (٪)', "Today's P/L (%)", { tipDo: ['ملخص نسب الصفقات المغلقة والمفتوحة', 'Summary of closed and open trade percentages'] }),
+  war: () => LP('war', 'سجل الحرب والانهيار', 'War & crash log', { tipDo: ['الحرب والانهيار وسبب منع الدخول الآن', 'War, crash and the current entry block'] }),
+  council: () => LP('council', 'المجلس — الحالة الحية', 'Council — live state', { tipDo: ['مفتاح COUNCIL_LIVE ونتيجة متوسط الشركاء', 'COUNCIL_LIVE switch and the partners average result'], opens: ['#council', '#council'] }),
+  market: () => LP('market', 'حالة السوق', 'Market state', { tipDo: ['الانهيار والحرب وسبب منع الدخول', 'Crash, war and the entry block'] }),
+  livesw: () => LP('livesw', 'التداول الحقيقي — الحالة على الخادم', 'Live trading — server state', { tipDo: ['حالة مفاتيح التداول الحقيقي كما هي على الخادم', 'Live-trading switches as they are on the server'], opens: ['#master', '#master'] }),
   gshadow: () => panel({ ar: 'إضافات G (ظل)', en: "G's additions (shadow)", live: true, tag: ['sh'], src: 'takhtoukh_score_gap · PR #110', body: `<div data-live="gshadow"></div>`, cls: 'lv', tipDo: ['حقول G الحسابية الظلية — سجل فقط ولا تؤثر على الحي', "G's shadow math fields — log only, never affect live"], opens: ['#g-shadow', '#g-shadow'] }),
 };
 export const liveStrip = () => `<div class="lv-strip"><span data-live="fresh"></span></div>`;
