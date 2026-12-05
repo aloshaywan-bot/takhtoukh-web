@@ -160,6 +160,7 @@ const R = {
     const w = cl.filter(x => x.pnl_pct > 0), l = cl.filter(x => x.pnl_pct <= 0);
     const best = cl.length ? Math.max(...cl.map(x => +x.pnl_pct || 0)) : null, worst = cl.length ? Math.min(...cl.map(x => +x.pnl_pct || 0)) : null;
     return `<div class="kv">
+      <div><span>${t('الربح بالدولار', 'profit in $')}</span><b class="nd">${t('بانتظار بيانات المحرك', 'waiting for engine data')}</b></div>
       <div><span>${t('صفقات مغلقة اليوم', 'closed today')}</span><b>${c == null ? nd() : `<bdi class="n">${cl.length}</bdi>`}</b></div>
       <div><span>${t('رابحة / خاسرة', 'won / lost')}</span><b>${c == null ? nd() : `<bdi class="n pos">${w.length}</bdi> / <bdi class="n neg">${l.length}</bdi>`}</b></div>
       <div><span>${t('مجموع نسب الصفقات', 'sum of trade %')}</span><b>${cl.length ? pct(sumPct(cl)) : nd()}</b></div>

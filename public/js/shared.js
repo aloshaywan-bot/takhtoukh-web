@@ -53,7 +53,7 @@ export function missionRing(m) {
    <div><b>${t('مهمة اليوم: X٪ من 5٪', "Today's mission: X% of 5%")}</b></div>
    ${kv([[t('ظل', 'shadow'), NODATA()], [t('حقيقي', 'real'), NODATA()]])}
    <div class="sm">${t('هدف فقط — لا يفرض دخولًا، ولا يرخّي وقفًا أو بوابة، ولا يرفع الحجم، وليس وعدًا.', 'A target only — never forces an entry, loosens a stop or gate, raises size, and is never a promise.')}</div></div></div>`;
-  return panel({ ar: 'مهمة الـ5٪', en: '5% mission', tag: ['sh', own('A6')], src: isS(m) ? 'daily_target (stocks book)' : 'daily_target.summary()', body,
+  return panel({ ar: 'مهمة الـ5٪', en: '5% mission', tag: ['sh', own('A6')], src: isS(m) ? 'daily_target (stocks book)' : 'daily_target.summary()', body, wait: !isS(m),
     tipDo: ['هدف الفريق اليومي +5٪ صافي على الصفقات المغلقة (يوم الرياض)', 'Daily team target +5% net on closed trades (Riyadh day)'], opens: ['الوكلاء ومهمة 5٪', 'Agents & 5% mission'] });
 }
 
@@ -106,7 +106,7 @@ export function whyHTML(m) {
 
 /* ---------------- Council rule + seats + shared budget (map sec 1 row 8; COUNCIL_DAILY_CAP; A16 stays in the partners panel) ---------------- */
 export function councilRulePanel() {
-  const nw = `<span class="nd">${t('غير مربوط بعد', 'not wired yet')}</span>`;
+  const nw = `<span class="nd">${t('بانتظار بيانات المحرك', 'waiting for engine data')}</span>`;
   const rows = SEATS.map(s => {
     const role = s.counts === 'adv' ? t('استشاري — لا يُحتسب صوته (voting=False)', 'advisory — vote not counted (voting=False)') : s.counts === 'off' ? t('مطفأ ما لم COUNCIL_QWEN_ENABLED=1', 'off unless COUNCIL_QWEN_ENABLED=1') : s.counts === 'yes7' ? t('المصوّت السابع — بالكود (g_score)', '7th voter — by code (g_score)') : t('مصوّت', 'voter');
     return `<div class="seatrow"><div>${avatar(s.name, s.col)} <b>${esc(s.name)}</b> <span class="sm">· ${role}</span></div>${kv([[t('الصوت (نعم/لا)', 'vote (yes/no)'), nw], [t('السبب', 'reason'), nw]])}</div>`;
@@ -114,9 +114,9 @@ export function councilRulePanel() {
   const body = `<div class="quote"><div class="sm n">${t('الخريطة · الصفحات · #council', 'Map · pages · #council')}</div>${t('«4/7 لكل عملة، الثقة %، المتبقي من 350»', '«4/7 per coin, confidence %, left of 350»')}</div>
    <div class="row sb"><span class="big n">4 / 7</span><span class="sm">${t('«4 من 7 (المصوّتون الفعليون الآن: 6)»', '«4 of 7 (actual voters now: 6)»')}</span></div>
    <div class="seatrows">${rows}</div>
-   <div class="sticky-note">${t('لكل مقعد خانة للصوت (نعم/لا) وخانة للسبب. تبقى «غير مربوط بعد» حتى يرسل /api/data أصوات المقاعد وأسبابها.', 'Each seat has a vote (yes/no) slot and a reason slot. They stay «not wired yet» until /api/data sends the seat votes and reasons.')}</div>
+   <div class="sticky-note">${t('لكل مقعد خانة للصوت (نعم/لا) وخانة للسبب. تبقى «بانتظار بيانات المحرك» حتى يرسل /api/data أصوات المقاعد وأسبابها.', 'Each seat has a vote (yes/no) slot and a reason slot. They stay «waiting for engine data» until /api/data sends the seat votes and reasons.')}</div>
    <div class="sticky-note">${t('هذه قاعدة المجلس السباعي. متوسط الشركاء الثلاثة ≥65 قاعدة لوحة الشركاء (A16) وليس قاعدة المجلس.', 'This is the 7-seat council rule. The three partners\' average ≥65 is the partners-panel rule (A16), not the council rule.')}</div>`;
-  return panel({ ar: 'المجلس السباعي — القاعدة والمقاعد', en: '7-seat council — rule and seats', tag: ['noent', chip(t('غير مربوط بعد', 'not wired yet'), 'dash nw')], src: '/council/status · council_live.py:71-91', demo: false, body,
+  return panel({ ar: 'المجلس السباعي — القاعدة والمقاعد', en: '7-seat council — rule and seats', tag: ['noent', chip(t('بانتظار بيانات المحرك', 'waiting for engine data'), 'dash nw')], src: '/council/status · council_live.py:71-91', demo: false, body,
     tipDo: ['قاعدة 4 من 7 وصوت كل مقعد وسببه', 'The 4-of-7 rule and each seat\'s vote and reason'], opens: ['بطاقة الوكيل', 'Agent card'], cls: 'span2' });
 }
 export function councilBudgetPanel() {

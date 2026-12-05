@@ -90,6 +90,7 @@ function parse() {
 function render() {
   resetRegistries();
   route = parse();
+  S.waitRoute = S.mode === 'crypto' && ['memes', 'explosions', 'chart'].includes(route);
   document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = S.theme; document.documentElement.dataset.mkt = S.mode;
   document.documentElement.classList.toggle('outage', S.sim.outage);

@@ -47,6 +47,9 @@ export function tipHTML(id) {
 /* ---------- Panel ---------- */
 let pseq = 0;
 /** panel({num, ar, en, tag:[...], src, age, demo, body, cls, tipDo:[ar,en], opens:[ar,en], id}) */
+/* Panels the owner asked to wire (profit $, 5% mission, candles, council votes, memes, explosions) whose fields /api/data does not send yet.
+   Adding them needs a relay change in market-workeR; a push to its main redeploys the live worker, so it waits for the owner's OK. */
+export const waitEngine = (extra = '') => `<div class="notwired wait-engine"><b>${t('بانتظار بيانات المحرك', 'Waiting for engine data')}</b><span>${t('الخادم العام (/api/data) لا يرسل هذا الحقل بعد، لذلك لا نعرض أي أرقام. ربطه يحتاج إضافة الحقل في المحرك بموافقة عبدالله.', 'The public server (/api/data) does not send this field yet, so no numbers are shown. Wiring it needs the field added in the engine, with Abdullah\'s OK.')}</span>${extra}</div>`;
 export const notWired = (extra = '') => `<div class="notwired"><b>${t('غير مربوط بعد · قريبًا', 'Not wired yet · coming soon')}</b><span>${t('لا يوجد مصدر بيانات حي لهذا القسم حتى الآن، لذلك لا نعرض أي أرقام.', 'There is no live data source for this section yet, so no numbers are shown.')}</span>${extra}</div>`;
 export function panel(o) {
   const id = o.id || 'pn' + (++pseq);
@@ -56,9 +59,10 @@ export function panel(o) {
   const isDemo = !isLive && o.demo !== false;
   /* LIVE site: a panel without a live source never shows demo numbers. Keep only the map's rule notes. */
   let body = o.body || '';
-  if (LIVE_SITE && isDemo) { const notes = (body.match(/<div class="sticky-note">[\s\S]*?<\/div>/g) || []).join(''); body = notWired() + notes; }
+  const waiting = LIVE_SITE && (o.wait || (isDemo && S.waitRoute));
+  if (LIVE_SITE && (isDemo || o.wait)) { const notes = (body.match(/<div class="sticky-note">[\s\S]*?<\/div>/g) || []).join(''); body = (waiting ? waitEngine() : notWired()) + notes; }
   const age = o.age != null ? o.age : (isLive ? t('مباشر · يتحدث كل 20 ث', 'live · every 20 s') : (isDemo ? t('غير مربوط', 'not wired') : t('محتوى الخريطة', 'map content')));
-  const badge = isLive ? `<span class="chip live">${t('مباشر', 'LIVE')}</span>` : (isDemo ? `<span class="chip dash nw">${t('غير مربوط بعد', 'not wired yet')}</span>` : '');
+  const badge = waiting ? `<span class="chip dash nw">${t('بانتظار بيانات المحرك', 'waiting for engine data')}</span>` : isLive ? `<span class="chip live">${t('مباشر', 'LIVE')}</span>` : (isDemo ? `<span class="chip dash nw">${t('غير مربوط بعد', 'not wired yet')}</span>` : '');
   return `<section class="p ${o.cls || ''} ${isLive ? 'is-live' : ''} ${isDemo ? 'is-nw' : ''}" id="${id}"${tp}>
   <div class="phd">${o.num ? `<span class="num">${esc(o.num)}</span>` : ''}<h3>${esc(t(o.ar, o.en))}</h3><span class="en">${esc(S.lang === 'en' ? o.ar : o.en)}</span>
   <span class="tags">${tg}<button class="ibtn" data-tipbtn="${tp.match(/"(.+)"/)[1]}" aria-label="info">i</button></span></div>
