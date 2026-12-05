@@ -26,6 +26,8 @@ const sumPct = rows => rows.reduce((a, x) => a + (+x.pnl_pct || 0), 0);
 
 /* "YYYY-MM-DD HH:MM" from the relay is Riyadh time already (the round page shows it that way). */
 const hm = s => (s ? esc(String(s).slice(11, 16)) : '—');
+/* Same instant in UTC (Riyadh = UTC+3, no DST). The map aligns rounds to :00/:20/:40 UTC; Riyadh time is the secondary label. */
+const utcHm = s => { const m = String(s || '').match(/(\d{2}):(\d{2})/); if (!m) return '—'; const h = (+m[1] + 21) % 24; return String(h).padStart(2, '0') + ':' + m[2]; };
 function minsLeft(end) {
   if (!end) return null;
   const m = String(end).match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); if (!m) return null;
@@ -84,12 +86,13 @@ const R = {
   round: () => {
     const d = LIVE.data; if (!d) return freshness(); const r = d.round; if (!r) return nd();
     const left = minsLeft(r.end);
-    return `<div class="lv-round"><div class="big n">${hm(r.start)}<em>→</em>${hm(r.end)}</div>
+    return `<div class="lv-round"><div class="big n">${utcHm(r.start)}<em>→</em>${utcHm(r.end)} <span class="sm">UTC</span></div>
+      <div class="sm">${t('بتوقيت الرياض (ثانوي)', 'Riyadh time (secondary)')}: <bdi class="n">${hm(r.start)} → ${hm(r.end)}</bdi></div>
       <div class="kv"><div><span>${t('رقم الجولة', 'round #')}</span><b><bdi class="n">${esc(r.index ?? '—')}</bdi></b></div>
       <div><span>${t('الحالة', 'status')}</span><b>${r.status === 'open' ? `<span class="good">${t('مفتوحة', 'open')}</span>` : esc(r.status || NODATA())}</b></div>
       <div><span>${t('المتبقي', 'left')}</span><b>${left == null ? nd() : left >= 0 ? `<bdi class="n">${left}</bdi> ${t('د', 'min')}` : t('انتهت — بانتظار الجولة التالية', 'ended — waiting for next')}</b></div>
       <div><span>${t('سبب منع الدخول', 'entries blocked by')}</span><b>${r.block == null ? `<span class="good">${t('لا يوجد', 'none')}</span>` : `<span class="bad">${esc(r.block)}</span>`}</b></div></div>
-      <div class="sm">${t('الجولات كل 20 دقيقة عند :00 و :20 و :40 بتوقيت الرياض.', 'Rounds every 20 min at :00, :20, :40 Riyadh time.')}</div></div>`;
+      <div class="sm">${t('الجولات كل 20 دقيقة عند :00 و :20 و :40 UTC (الدقائق نفسها بتوقيت الرياض، فالفرق +3 ساعات).', 'Rounds every 20 min at :00, :20, :40 UTC (same minutes in Riyadh time, which is UTC+3).')} <span class="sm">round_rules.py:7</span></div></div>`;
   },
   squares: () => {
     const d = LIVE.data; if (!d) return freshness(); const sq = d.squares || [];
@@ -179,12 +182,10 @@ const R = {
   },
   council: () => {
     const d = LIVE.data; if (!d) return freshness(); const k = ks('COUNCIL_LIVE'); const sq = filled();
-    const pass = sq.filter(s => s.average != null && s.average >= 65).length;
     return `<div class="kv">
       <div><span><bdi class="n">COUNCIL_LIVE</bdi></span><b class="n ${k && k.state === 'on' ? 'on' : 'off'}">${k ? (k.state === 'on' ? 'ON' : k.state === 'off' ? 'OFF' : esc(k.state || '—')) : nd()}</b></div>
-      <div><span>${t('مرشحو الجولة', 'round candidates')}</span><b><bdi class="n">${sq.length}</bdi> / 6</b></div>
-      <div><span>${t('متوسط الشركاء ≥65', 'partner avg ≥65')}</span><b><bdi class="n">${pass}</bdi></b></div></div>
-      <div class="sm">${k && k.state === 'off' ? t('المجلس السباعي لا يصوّت حيًا الآن (COUNCIL_LIVE=OFF)؛ قرار الدخول في الجولة = متوسط الشركاء الثلاثة ≥65.', 'The 7-seat council is not voting live now (COUNCIL_LIVE=OFF); the round entry decision = the three partners\' average ≥65.') : t('أصوات المقاعد السبعة لا يرسلها الخادم العام بعد.', 'The public server does not send the 7 seat votes yet.')}</div>`;
+      <div><span>${t('مرشحو الجولة', 'round candidates')}</span><b><bdi class="n">${sq.length}</bdi> / 6</b></div></div>
+      <div class="sm">${(k && k.state === 'off' ? t('المجلس السباعي لا يصوّت حيًا الآن (COUNCIL_LIVE=OFF). قاعدته: 4 من 7 (المصوّتون الفعليون الآن: 6). متوسط الشركاء ≥65 يخص لوحة الشركاء (A16).', 'The 7-seat council is not voting live now (COUNCIL_LIVE=OFF). Its rule: 4 of 7 (actual voters now: 6). The partners\' average ≥65 belongs to the partners panel (A16).') + ' ' : '') + t('أصوات المقاعد السبعة والميزانية لا يرسلها الخادم العام بعد.', 'The public server does not send the 7 seat votes or the budget yet.')}</div>`;
   },
   market: () => {
     const d = LIVE.data; if (!d) return freshness(); const c = d.crash || {};
@@ -217,7 +218,7 @@ export function fillLive(root = document) {
 const LP = (key, ar, en, extra = {}) => panel({ ar, en, live: true, tag: ['run'], src: extra.src || 'GET /v/…/data (public, read-only)', body: `<div data-live="${key}"></div>`, cls: 'lv ' + (extra.cls || ''), tipDo: extra.tipDo, opens: extra.opens });
 export const livePanels = {
   status: () => LP('status', 'الحالة الحية', 'Live status', { tipDo: ['وضع التشغيل والوسيط وعمر البيانات', 'Run mode, transport and data age'] }),
-  round: () => LP('round', 'الجولة الحالية (20 د)', 'Current round (20 min)', { tipDo: ['الجولة الجارية ووقت نهايتها بتوقيت الرياض', 'The running round and its end, Riyadh time'], opens: ['#rounds', '#rounds'] }),
+  round: () => LP('round', 'الجولة الحالية (20 د)', 'Current round (20 min)', { tipDo: ['الجولة الجارية ووقت نهايتها بتوقيت UTC (والرياض ثانوي)', 'The running round and its end in UTC (Riyadh secondary)'], opens: ['#rounds', '#rounds'] }),
   squares: () => LP('squares', 'الخانات الست', 'The six squares', { cls: 'wide', tipDo: ['المرشحون في الجولة ودرجاتهم مقابل 65 وفحوص الشارت', 'Round candidates, scores vs 65 and chart checks'] }),
   open: () => LP('open', 'الصفقات المفتوحة', 'Open positions', { tipDo: ['المراكز المفتوحة الآن بالنسبة المئوية', 'Positions open now, in percent'] }),
   closed: () => LP('closed', 'صفقات اليوم المغلقة', 'Closed today', { tipDo: ['نتائج صفقات اليوم بالنسبة المئوية فقط', "Today's results in percent only"] }),
@@ -227,7 +228,7 @@ export const livePanels = {
   checks: () => LP('checks', 'فحوص الشارت +2/+7/+12', 'Chart checks +2/+7/+12', { tipDo: ['نتيجة كل فحص لكل مرشح في الجولة', 'Each check result per round candidate'], opens: ['#chart', '#chart'] }),
   pnl: () => LP('pnl', 'الربح والخسارة اليوم (٪)', "Today's P/L (%)", { tipDo: ['ملخص نسب الصفقات المغلقة والمفتوحة', 'Summary of closed and open trade percentages'] }),
   war: () => LP('war', 'سجل الحرب والانهيار', 'War & crash log', { tipDo: ['الحرب والانهيار وسبب منع الدخول الآن', 'War, crash and the current entry block'] }),
-  council: () => LP('council', 'المجلس — الحالة الحية', 'Council — live state', { tipDo: ['مفتاح COUNCIL_LIVE ونتيجة متوسط الشركاء', 'COUNCIL_LIVE switch and the partners average result'], opens: ['#council', '#council'] }),
+  council: () => LP('council', 'المجلس — الحالة الحية', 'Council — live state', { tipDo: ['مفتاح COUNCIL_LIVE وعدد مرشحي الجولة', 'COUNCIL_LIVE switch and the round candidate count'], opens: ['#council', '#council'] }),
   market: () => LP('market', 'حالة السوق', 'Market state', { tipDo: ['الانهيار والحرب وسبب منع الدخول', 'Crash, war and the entry block'] }),
   livesw: () => LP('livesw', 'التداول الحقيقي — الحالة على الخادم', 'Live trading — server state', { tipDo: ['حالة مفاتيح التداول الحقيقي كما هي على الخادم', 'Live-trading switches as they are on the server'], opens: ['#master', '#master'] }),
   gshadow: () => panel({ ar: 'إضافات G (ظل)', en: "G's additions (shadow)", live: true, tag: ['sh'], src: 'takhtoukh_score_gap · PR #110', body: `<div data-live="gshadow"></div>`, cls: 'lv', tipDo: ['حقول G الحسابية الظلية — سجل فقط ولا تؤثر على الحي', "G's shadow math fields — log only, never affect live"], opens: ['#g-shadow', '#g-shadow'] }),

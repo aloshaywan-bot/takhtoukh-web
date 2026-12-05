@@ -22,6 +22,8 @@ export const tag = k => { const v = TAGS[k] || [k, k]; return `<span class="tag 
 export const tags = (...ks) => ks.map(tag).join('');
 export const need = () => `<span class="chip need">${t('يحتاج تأكيد', 'needs confirmation')}</span>`;
 export const own = (id, extra) => `<span class="chip own" title="OWNER_DECISIONS_2026-12-05.md ${esc(id)}">${t('قرار المالك', 'owner decision')} ${esc(id)}${extra ? ' · ' + extra : ''}</span>`;
+/* A13 decision that STOCKS_MAP_G.md still marks «يحتاج تأكيد»: shown as a proposal with the confirmation chip, never as a settled rule. */
+export const prop = (id, extra) => `${need()}<span class="chip dash" title="STOCKS_MAP_G.md · OWNER_DECISIONS_2026-12-05.md ${esc(id)}">${t('اقتراح', 'proposal')} ${esc(id)}${extra ? ' · ' + extra : ''}</span>`;
 export const chip = (txt, cls = '') => `<span class="chip ${cls}">${txt}</span>`;
 export const proxy = () => chip(t('وكيل بالكود', 'code proxy'), 'dash');
 export const shadowTag = () => chip(t('ظل', 'shadow'), 'acc');

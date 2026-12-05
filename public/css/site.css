@@ -308,3 +308,5 @@ table.t tr.imp-critical a,table.t tr.imp-high a{color:inherit;font-weight:600}
 .lvbar.ok u{background:var(--green)}.lvbar.no u{background:var(--red)}
 .lvbar s{position:absolute;inset-block:-3px;inset-inline-start:65%;width:2px;background:var(--ink);opacity:.6}
 .stk-ban{margin:0 0 10px}
+
+.seatrow{padding:8px 0;border-top:1px dotted var(--line)}.seatrow .kv{margin-top:4px}

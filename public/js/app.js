@@ -69,7 +69,7 @@ function nav() {
     ? { href: '#crypto', ar: 'العملات', en: 'Crypto', hash: '#crypto', da: 'العودة إلى العملات', de: 'Back to the crypto home' }
     : { href: '#stocks', ar: 'الأسهم', en: 'Stocks', hash: '#stocks', da: 'يفتح الرئيسية للأسهم', de: 'Opens the stocks home' };
   const cross = `<a href="${x.href}"${tipA(x.ar, x.en, x.da, x.de, x.hash, x.hash)}><span>${esc(t(x.ar, x.en))}</span><small>${x.hash}</small></a>`;
-  const venues = S.mode === 'stocks' ? '' : [['us', 'الأسهم الأمريكية', 'US stocks'], ['tasi', 'الأسهم السعودية', 'Saudi stocks']].map(([k, ar, en]) => `<a href="#${k}"${tipA(ar, en, 'تجربة (ظل) — بانتظار دراية', 'Trial (shadow) — waiting for Derayah', '#' + k, '#' + k)}><span>${esc(t(ar, en))}</span><small>#${k}</small></a>`).join('');
+  const venues = S.mode === 'stocks' ? '' : [['us', 'الأسهم الأمريكية', 'US stocks'], ['tasi', 'الأسهم السعودية', 'Saudi stocks']].map(([k, ar, en]) => `<a href="#${k}"${tipA(ar, en, 'تجربة (ظل) — بانتظار ربط سهم', 'Trial (shadow) — waiting for Sahm', '#' + k, '#' + k)}><span>${esc(t(ar, en))}</span><small>#${k}</small></a>`).join('');
   const item = ([k, p]) => `<a href="#${k}" class="${k === route ? 'on' : ''}"${tipA(p.ar, p.en, 'صفحة ' + p.ar, 'page ' + p.en, '#' + k, '#' + k)}><span>${esc(t(p.ar, p.en))}</span><small>#${k}</small></a>`;
   $('#nav').innerHTML = Object.keys(G).filter(g => by[g]).map(g => {
     const links = by[g].map(item);
@@ -83,7 +83,7 @@ function parse() {
   let h = decodeURIComponent(location.hash.replace(/^#\/?/, '')) || 'home';
   if (h === 'stocks' || h === 'crypto') { S.mode = h; save(); return 'home'; }
   const m = h.match(/^(stocks|crypto)\/(.+)$/); if (m) { S.mode = m[1]; save(); h = m[2]; }
-  if (h === 'block' && S.mode === 'crypto') return 'rounds';
+  if (h === 'execution') { history.replaceState(null, '', '#events'); return 'events'; } /* old #execution links → decisions log */
   if (h === 'us' || h === 'tasi') { S.mode = 'stocks'; S.venue = h === 'us' ? 'US' : 'TASI'; save(); }
   return h;
 }
@@ -101,7 +101,7 @@ function render() {
   else { const other = S.mode === 'stocks' ? CRYPTO_PAGES : STOCK_PAGES;
     html = other[route] ? `<div class="p"><h3>${t('هذه الصفحة غير موجودة في هذا الجانب', 'This page is not on this side')}</h3><p>${S.mode === 'stocks' ? t('صفحات الكريبتو فقط (مثل الميم والانفجارات) مخفية من الأسهم.', 'Crypto-only pages (e.g. memes, explosions) are hidden on stocks.') : t('صفحات الأسهم فقط مخفية من الكريبتو.', 'Stocks-only pages are hidden on crypto.')}</p><a class="tile" href="#${S.mode === 'stocks' ? 'crypto' : 'stocks'}/${esc(route)}"><b>${t('افتحها في الجانب الآخر', 'Open on the other side')}</b><small>#${esc(route)}</small></a></div>`
       : `<div class="p"><h3>${t('صفحة غير معروفة', 'Unknown page')}</h3><a href="#home">#home</a></div>`; }
-  $('#main').innerHTML = (S.mode === 'stocks' ? `<div class="ribbon-warn">${t('جانب الأسهم: تجربة (ظل) — بانتظار دراية. غير مربوط ببيانات حية.', 'Stocks side: trial (shadow) — waiting for Derayah. Not wired to live data.')}</div>` : '') + (S.sim.outage ? `<div class="ribbon-warn" style="border-color:var(--amber);color:var(--amber)">${t('غير موثوق · آخر تحديث قبل 1 د — الريلاي منقطع (محاكاة). آخر نسخة محفوظة معروضة باهتة.', 'Unreliable · last update 1 min ago — relay dropped (simulation). Last saved snapshot shown greyed.')}</div>` : '') + html;
+  $('#main').innerHTML = (S.mode === 'stocks' ? `<div class="ribbon-warn">${t('جانب الأسهم: تجربة (ظل) — بانتظار ربط سهم (الوسيط ومصدر البيانات الأساسي). غير مربوط ببيانات حية.', 'Stocks side: trial (shadow) — waiting for Sahm (primary broker and data source). Not wired to live data.')}</div>` : '') + (S.sim.outage ? `<div class="ribbon-warn" style="border-color:var(--amber);color:var(--amber)">${t('غير موثوق · آخر تحديث قبل 1 د — الريلاي منقطع (محاكاة). آخر نسخة محفوظة معروضة باهتة.', 'Unreliable · last update 1 min ago — relay dropped (simulation). Last saved snapshot shown greyed.')}</div>` : '') + html;
   document.querySelector('#hdrvar')?.remove();
   requestAnimationFrame(() => { document.documentElement.style.setProperty('--hdr', $('#top').offsetHeight + 'px'); });
   $('#nav').classList.remove('open'); $('#scrim').classList.remove('on');
