@@ -69,10 +69,11 @@ function nav() {
     ? { href: '#crypto', ar: 'العملات', en: 'Crypto', hash: '#crypto', da: 'العودة إلى العملات', de: 'Back to the crypto home' }
     : { href: '#stocks', ar: 'الأسهم', en: 'Stocks', hash: '#stocks', da: 'يفتح الرئيسية للأسهم', de: 'Opens the stocks home' };
   const cross = `<a href="${x.href}"${tipA(x.ar, x.en, x.da, x.de, x.hash, x.hash)}><span>${esc(t(x.ar, x.en))}</span><small>${x.hash}</small></a>`;
+  const venues = S.mode === 'stocks' ? '' : [['us', 'الأسهم الأمريكية', 'US stocks'], ['tasi', 'الأسهم السعودية', 'Saudi stocks']].map(([k, ar, en]) => `<a href="#${k}"${tipA(ar, en, 'تجربة (ظل) — بانتظار دراية', 'Trial (shadow) — waiting for Derayah', '#' + k, '#' + k)}><span>${esc(t(ar, en))}</span><small>#${k}</small></a>`).join('');
   const item = ([k, p]) => `<a href="#${k}" class="${k === route ? 'on' : ''}"${tipA(p.ar, p.en, 'صفحة ' + p.ar, 'page ' + p.en, '#' + k, '#' + k)}><span>${esc(t(p.ar, p.en))}</span><small>#${k}</small></a>`;
   $('#nav').innerHTML = Object.keys(G).filter(g => by[g]).map(g => {
     const links = by[g].map(item);
-    if (String(g) === '1') { const i = by[g].findIndex(([k]) => k === 'home'); links.splice(i < 0 ? 0 : i + 1, 0, cross); }
+    if (String(g) === '1') { const i = by[g].findIndex(([k]) => k === 'home'); links.splice(i < 0 ? 0 : i + 1, 0, cross + venues); }
     return `<h6>${esc(t(...G[g]))}</h6>` + links.join('');
   }).join('');
 }

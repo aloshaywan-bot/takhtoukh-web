@@ -545,17 +545,17 @@ export function intelNewsPanel() {
 export function executionPage(m) {
   const steps = [
     ['الكشف', 'Detection', 'تنبيه انفجار أو عملة جديدة أو حدث استخبارات ← الناقل يوقظ الوكلاء.', 'explosion_alert / new_coin / intel event → the bus wakes the agents.', 'nw'],
-    ['الترشيح', 'Nomination', 'الوكلاء يرشحون وG يرتب بـ g_score. مقعد استخبارات واحد محجوز (يصير 2 بعد 4 انتصارات متتالية و≥10 صفقات).', 'Agents nominate; G ranks by g_score. 1 reserved intel seat (2 after 4 intel wins in a row and ≥10 intel trades).', 'live'],
+    ['الترشيح', 'Nomination', 'الوكلاء يرشحون وG يرتب بـ g_score. مقعد استخبارات واحد محجوز (يصير 2 بعد 4 انتصارات استخبارات متتالية، A7).', 'Agents nominate; G ranks by g_score. 1 reserved intel seat (2 after 4 intel wins in a row, A7).', 'live'],
     ['الحظر الصارم', 'Hard blocks', '+15٪ في ساعة، +25٪ في 24 ساعة، إدراج أقل من 24 ساعة، تاريخ أقل من 10 أيام، فك/إسقاط خلال 48 ساعة، انهيار السوق.', '+15% 1h, +25% 24h, listed <24h, history <10d, unlock/airdrop <48h, market crash.', 'live'],
     ['السيولة', 'Liquidity', 'حجم 24 ساعة ≥ 20M، فارق ≤ 0.10٪، الحركة المتوقعة ≥ 1.2٪.', '24h volume ≥20M, spread ≤0.10%, expected move ≥1.2%.', 'live'],
     ['فحوص الشارت', 'Chart checks', 'ثلاث فحوص عند +2 و+7 و+12 دقيقة، النجاح 2 من 3 (فحوص بالكود).', 'Three checks at +2/+7/+12 min, pass 2 of 3 (code tests).', 'live'],
     ['المجلس', 'Council', '4 من 7 نعم (G السابع). المخطط يحتاج ثقة > 60.', '4 of 7 yes (G is 7th). Planner also needs confidence >60.', 'nw'],
-    ['غرفة الشركاء', 'Partners room', 'أخبار G عبر Grok، تدفقات Claude، شارت ChatGPT. 2 من 3.', 'G news via Grok, Claude flows, ChatGPT chart. 2 of 3.', 'nw'],
+    ['غرفة الشركاء', 'Partners room', 'شارت ChatGPT، تدفقات Claude، رياضيات G؛ أوزان متساوية والمتوسط ≥65 = دخول (A16).', 'ChatGPT chart, Claude flows, G math; equal weights, average ≥65 = enter (A16).', 'live'],
     ['السلامة', 'Safety', 'حالة الحرب، الانهيار، الحدود اليومية، حظر الاقتراحات ← حجب.', 'War state, crash, daily caps, suggestions blackout → block.', 'live'],
     ['الدخول', 'Entry', 'وقف −3٪؛ عند +1.5٪ ينتقل الوقف إلى الدخول +0.4٪؛ سلّم؛ قواعد نهاية الجولة.', '−3% stop; at +1.5% stop → entry +0.4%; ladder; round-end keep rules.', 'live'],
     ['النتيجة', 'Result', 'درس بعد الصفقة (الأكاديمية) + درجة الوكيل.', 'Post-trade lesson (academy) + agent score.', 'nw'],
   ];
   const st = k => k === 'live' ? `<span class="chip live">${t('يظهر مباشرة', 'shown live')}</span>` : `<span class="chip dash nw">${t('غير مربوط بعد', 'not wired yet')}</span>`;
   const body = `<ol class="journey">${steps.map((x, i) => `<li><span class="jn n">${i + 1}</span><div><b>${esc(t(x[0], x[1]))}</b> ${st(x[4])}<div class="sm">${esc(t(x[2], x[3]))}</div></div></li>`).join('')}</ol>`;
-  return pageHead('رحلة التنفيذ', 'Execution journey', 'execution', liveStrip()) + `<div class="grid g2">${panel({ ar: 'من الكشف إلى النتيجة', en: 'From detection to result', tag: ['run'], src: 'CHATGPT_MAP_ORIGINAL.md §3 · takhtoukh-a-to-z', demo: false, body, tipDo: ['خطوات الصفقة كما في الخريطة', 'Trade steps as in the map'] })}${LV.squares()}${LV.safety()}</div>`;
+  return pageHead('رحلة التنفيذ', 'Execution journey', 'execution', liveStrip()) + `<div class="grid g2">${panel({ ar: 'من الكشف إلى النتيجة', en: 'From detection to result', tag: ['run'], src: 'CHATGPT_MAP_ORIGINAL.md §3 · takhtoukh-a-to-z', demo: false, body, tipDo: ['خطوات الصفقة كما في الخريطة', 'Trade steps as in the map'] })}${LV.squares()}${LV.partners()}${LV.checks()}${LV.war()}${LV.pnl()}</div>`;
 }
