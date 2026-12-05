@@ -66,7 +66,7 @@ export const CRYPTO_PAGES = {
       </div>`;
     },
   },
-  events: { ar: 'سجل القرارات', en: 'Decision log', group: 1, tag: 'draft', render: () => SH.eventsPage(M) + `<h3 style="margin:18px 0 8px">${t('الجولة الحالية — مباشر', 'Current round — live')} ${liveStrip()}</h3><div class="grid lvgrid">${LV.squares()}${LV.checks()}${LV.war()}${LV.closed()}</div>` },
+  events: { ar: 'سجل القرارات', en: 'Decision log', group: 1, tag: 'draft', render: () => SH.eventsPage(M) + `<h3 style="margin:18px 0 8px" id="execution">${t('رحلة التنفيذ — من الكشف إلى النتيجة', 'Execution journey — from detection to result')}</h3><div class="grid g2">${SH.executionJourneyPanel(M)}${LV.partners()}${LV.pnl()}</div><h3 style="margin:18px 0 8px">${t('الجولة الحالية — مباشر', 'Current round — live')} ${liveStrip()}</h3><div class="grid lvgrid">${LV.squares()}${LV.checks()}${LV.war()}${LV.closed()}</div>` },
   hawk: {
     ar: 'عين الصقر', en: 'Hawk eye', group: 1, tag: 'plan',
     render() {
@@ -164,7 +164,7 @@ export const CRYPTO_PAGES = {
       </div>`;
     },
   },
-  council: { ar: 'المجلس', en: 'Council', group: 3, tag: 'noent', render: () => pageHead('المجلس', 'Council', 'council', tag('noent') + liveStrip()) + `<div class="grid g2">${LV.council()}${LV.partners()}${SH.councilPanel(M, true)}${panel({ ar: 'الميزانية', en: 'Budget', tag: ['run'], src: 'COUNCIL_DAILY_CAP=350', body: kv([[t('المتبقي من 350', 'left of 350'), NODATA()], [t('مشترك بين المجلس الحي والظل', 'shared by live + shadow council'), '✓']]) + `<div class="sticky-note">${t('Gemini استشاري (voting=False)؛ Qwen مطفأ ما لم COUNCIL_QWEN_ENABLED=1. المقاعد الصامتة/الفاشلة تُتخطى ولا تحجب.', 'Gemini advisory (voting=False); Qwen off unless COUNCIL_QWEN_ENABLED=1. Silent/failed seats are skipped and never block.')}</div>`, tipDo: ['حصة الاستدعاءات اليومية', 'Daily call cap'], opens: ['الرقيب', 'Raqeeb'] })}</div>` },
+  council: { ar: 'المجلس', en: 'Council', group: 3, tag: 'noent', render: () => pageHead('المجلس', 'Council', 'council', tag('noent') + liveStrip()) + `<div class="grid g2">${LV.council()}${SH.councilRulePanel()}${SH.councilBudgetPanel()}</div>` },
   partners: {
     ar: 'غرفة الشركاء', en: 'Partners room', group: 3, tag: 'sh',
     render: () => pageHead('غرفة الشركاء', 'Partners room', 'partners', tag('sh') + own('A10') + liveStrip()) + `<div class="tabs"><button class="on">${t('الغرفة', 'Room')}</button><button data-go="#hawk">${t('السيولة 12 ساعة', 'Liquidity 12h')}</button></div><div class="grid g2">${LV.partners()}${LV.checks()}${SH.partnersPanel(M)}
@@ -175,7 +175,6 @@ export const CRYPTO_PAGES = {
   'partners-chat': { ar: 'محادثة الشركاء', en: 'Partners chat', group: 3, tag: 'plan', render: () => SH.chatPage(M) },
   suggestions: { ar: 'غرفة الاقتراحات', en: 'Suggestions room', group: 3, tag: 'draft', render: () => SH.suggestionsPage(M) },
   'g-shadow': { ar: 'إضافات G (ظل)', en: "G's additions (shadow)", group: 1, tag: 'sh', render: () => pageHead('إضافات G (ظل)', "G's additions (shadow)", 'g-shadow', liveStrip()) + `<div class="grid g2">${LV.gshadow()}${panel({ ar: 'ما هي إضافات G؟', en: "What are G's additions?", tag: ['sh'], src: 'PR #110 (merged) · takhtoukh_score_gap', demo: false, body: `<ul class="l"><li>${t('G يحسب درجة رياضية إضافية لكل مرشح اسمها G_shadow.', 'G computes an extra math score per candidate called G_shadow.')}</li><li>${t('shadow_would_cross_65 يقول هل كانت هذه الدرجة سترفع المرشح فوق حد الدخول 65.', 'shadow_would_cross_65 says whether that score would have lifted the candidate over the 65 entry line.')}</li><li><b>${t('سجل فقط — لا تغيّر أي قرار حي ولا ترسل أي أمر.', 'Log only — never changes a live decision or sends an order.')}</b></li></ul>`, tipDo: ['شرح الحقول', 'Explains the fields'] })}</div>` },
-  execution: { ar: 'رحلة التنفيذ', en: 'Execution journey', group: 1, tag: 'run', render: () => SH.executionPage(M) },
   rounds: {
     ar: 'الجولة', en: 'Round', group: 1, tag: 'shoff',
     render() {
@@ -197,10 +196,10 @@ export const CRYPTO_PAGES = {
        ${panel({ ar: 'السلامة', en: 'Safety', tag: ['shoff'], src: 'round_rules.py:22-26', demo: false, body: `<ul class="l"><li>${t('حرب = الخسارة الثانية في آخر 5 صفقات مغلقة ← 10 د بلا دخول؛ توقظ G/Claude/Grok/Mistral.', 'WAR = 2nd loss in the last 5 closed trades → 10 min no entries; wakes G/Claude/Grok/Mistral.')}</li><li>${t('انهيار = BTC −3٪ في 5 د أو −5٪ في 15 د؛ التعافي = BTC فوق EMA20 صاعد (1س) لـ 3 ساعات.', 'Crash = BTC −3% in 5m or −5% in 15m; recovery = BTC above a rising 1h EMA20 for 3h.')}</li><li>${t('الحدود اليومية: رسوم ≥2٪ أو صافي خسارة ≥4٪ ← لا دخول حتى منتصف الليل.', 'Daily caps: fees ≥2% or net loss ≥4% → no entries until midnight.')}</li><li>${t('انفجار مؤكد يبيع كل شيء، بما فيها عملات السلّم.', 'A confirmed explosion sells everything, ladder coins included.')}</li></ul>`, tipDo: ['حرب/انهيار/حدود', 'war/crash/caps'], opens: ['—', '—'] })}
        ${panel({ ar: 'شرط الترقية', en: 'Promotion gate', tag: ['shoff'], src: 'round_rules.py:28-29', body: `<div class="row">${gate.map(g => chip('✕ <bdi class="n">' + g + '</bdi>', 'red dash')).join('')}</div><div class="sm" style="margin-top:6px">${t('ثم مقعدان لـ 3 أيام ← 4 ← 6.', 'then 2 seats for 3 days → 4 → 6.')}</div>`, tipDo: ['متى تنتقل الجولات للحي', 'When rounds may go live'], opens: ['—', '—'] })}
        ${panel({ ar: 'بطاقة المراجعة', en: 'Round review card', tag: ['shoff'], src: 'round_shadow.py', body: nodata() + `<div class="sm">${t('تُكتب نهاية كل جولة مع دروس بالعربية.', 'Written at each round end with Arabic lessons.')}</div>`, tipDo: ['مراجعة نهاية الجولة', 'End-of-round review'], opens: ['—', '—'] })}
-       ${SH.oldPlannerTile()}</div>`;
+       <a class="tile" href="#block"><b>${t('المخطط القديم (ساعتين) — متوقف', 'Old planner (2h) — stopped')}</b><small>#block</small></a></div>`;
     },
   },
-  block: { ar: 'البلوك ← الجولة', en: 'Block → Round', hidden: true, render: () => CRYPTO_PAGES.rounds.render() },
+  block: { ar: 'المخطط القديم (ساعتين)', en: 'Old planner (2h)', hidden: true, group: 1, tag: 'stop', render: () => pageHead('المخطط القديم (ساعتين)', 'Old planner (2h)', 'block', tag('stop') + own('A8')) + `<div class="grid g2">${SH.oldPlannerTile()}<section class="p"><div class="sm">${t('«البلوك» أُعيدت تسميته «الجولة» (A8). هذه البلاطة للقراءة فقط وليست الجولة؛ الجولات (20 د × 3 في الساعة) في صفحة الجولة.', '«Block» was renamed «Round» (A8). This tile is read-only and is not the round; the 20-minute rounds (3 per hour) live on the Round page.')}</div><a class="tile" href="#rounds"><b>${t('صفحة الجولة ←', 'Round page →')}</b><small>#rounds</small></a></section></div>` },
   academy: { ar: 'الأكاديمية', en: 'Academy', group: 4, tag: 'draft', render: () => SH.academyPages(M) },
   'academy/teacher': { ar: 'مراقبة المعلم', en: 'Teacher watch', group: 4, tag: 'draft', render: () => SH.academyPages(M, 'teacher') },
   'academy/governance': { ar: 'الحوكمة', en: 'Governance', group: 4, tag: 'draft', render: () => SH.academyPages(M, 'governance') },

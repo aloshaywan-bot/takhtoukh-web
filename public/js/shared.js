@@ -1,6 +1,6 @@
 /* Shared page blocks used by both the crypto side (CHATGPT_MAP_ORIGINAL.md) and the stocks
  * mirror (STOCKS_MAP_G.md, A11). Each block quotes its source; numbers come from the maps only. */
-import { S, t, esc, n, nodata, NODATA, tag, need, own, chip, proxy, shadowTag, demoChip, quote, panel, kv, table, pageHead, coin, drawerBtn, jsonPre, tip } from './ui.js';
+import { S, t, esc, n, nodata, NODATA, tag, need, own, prop, chip, proxy, shadowTag, demoChip, quote, panel, kv, table, pageHead, coin, drawerBtn, jsonPre, tip } from './ui.js';
 import { DEMO } from './demo-data.js';
 import { livePanels as LV, liveStrip } from './live.js';
 import { GATES, ENGINE_MODES, ENDPOINTS, PAGE_ENDPOINTS, SOURCES, REPO, repoLink, createAdapter, TRANSLATE_INTEL, INTEL_IMPORTANCE, normalizeImportance } from './adapter.js';
@@ -102,6 +102,30 @@ export function whyHTML(m) {
    <div class="tw"><table class="t"><tbody>${rows.map(r => `<tr><td><bdi class="n">${r[0]}</bdi></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>
    ${!isS(m) ? `<p class="sm">${t('ملاحظة الخريطة: الحقلان "engine" و"source" أُضيفا للبناء من اليوم الأول [CLAUDE-ADD].', 'Map note: "engine" and "source" fields are built in from day one [CLAUDE-ADD].')}</p>` : ''}
    <h5>JSON</h5>${jsonPre(d)}`;
+}
+
+/* ---------------- Council rule + seats + shared budget (map sec 1 row 8; COUNCIL_DAILY_CAP; A16 stays in the partners panel) ---------------- */
+export function councilRulePanel() {
+  const nw = `<span class="nd">${t('غير مربوط بعد', 'not wired yet')}</span>`;
+  const rows = SEATS.map(s => {
+    const role = s.counts === 'adv' ? t('استشاري — لا يُحتسب صوته (voting=False)', 'advisory — vote not counted (voting=False)') : s.counts === 'off' ? t('مطفأ ما لم COUNCIL_QWEN_ENABLED=1', 'off unless COUNCIL_QWEN_ENABLED=1') : s.counts === 'yes7' ? t('المصوّت السابع — بالكود (g_score)', '7th voter — by code (g_score)') : t('مصوّت', 'voter');
+    return `<div class="seatrow"><div>${avatar(s.name, s.col)} <b>${esc(s.name)}</b> <span class="sm">· ${role}</span></div>${kv([[t('الصوت (نعم/لا)', 'vote (yes/no)'), nw], [t('السبب', 'reason'), nw]])}</div>`;
+  }).join('');
+  const body = `<div class="quote"><div class="sm n">${t('الخريطة · الصفحات · #council', 'Map · pages · #council')}</div>${t('«4/7 لكل عملة، الثقة %، المتبقي من 350»', '«4/7 per coin, confidence %, left of 350»')}</div>
+   <div class="row sb"><span class="big n">4 / 7</span><span class="sm">${t('«4 من 7 (المصوّتون الفعليون الآن: 6)»', '«4 of 7 (actual voters now: 6)»')}</span></div>
+   <div class="seatrows">${rows}</div>
+   <div class="sticky-note">${t('لكل مقعد خانة للصوت (نعم/لا) وخانة للسبب. تبقى «غير مربوط بعد» حتى يرسل /api/data أصوات المقاعد وأسبابها.', 'Each seat has a vote (yes/no) slot and a reason slot. They stay «not wired yet» until /api/data sends the seat votes and reasons.')}</div>
+   <div class="sticky-note">${t('هذه قاعدة المجلس السباعي. متوسط الشركاء الثلاثة ≥65 قاعدة لوحة الشركاء (A16) وليس قاعدة المجلس.', 'This is the 7-seat council rule. The three partners\' average ≥65 is the partners-panel rule (A16), not the council rule.')}</div>`;
+  return panel({ ar: 'المجلس السباعي — القاعدة والمقاعد', en: '7-seat council — rule and seats', tag: ['noent', chip(t('غير مربوط بعد', 'not wired yet'), 'dash nw')], src: '/council/status · council_live.py:71-91', demo: false, body,
+    tipDo: ['قاعدة 4 من 7 وصوت كل مقعد وسببه', 'The 4-of-7 rule and each seat\'s vote and reason'], opens: ['بطاقة الوكيل', 'Agent card'], cls: 'span2' });
+}
+export function councilBudgetPanel() {
+  const body = `<div class="quote"><div class="sm n">COUNCIL_DAILY_CAP=350</div>${t('حصة مشتركة: 350 استدعاءً في اليوم (يوم الرياض) للمجلس الحي والظل معًا.', 'Shared quota: 350 calls per day (Riyadh day) for the live and shadow council together.')}</div>
+   ${kv([[t('الحصة اليومية المشتركة', 'shared daily quota'), n('350')], [t('يوم الحساب', 'accounting day'), t('يوم الرياض (يبدأ منتصف الليل)', 'Riyadh day (resets at midnight)')], [t('المتبقي من 350', 'left of 350'), `<span class="nd">${t('غير مربوط بعد', 'not wired yet')}</span>`], [t('مشترك بين المجلس الحي والظل', 'shared by live + shadow council'), '✓']])}
+   <div class="sticky-note">${t('تبقى «غير مربوط بعد» حتى يرسل /api/data الميزانية. امتحان الأكاديمية له ميزانية مستقلة (60) ولا ينقص من 350.', 'Stays «not wired yet» until /api/data sends the budget. The academy exam has its own budget (60) and never reduces the 350.')}</div>
+   <div class="sticky-note">${t('Gemini استشاري (voting=False)؛ Qwen مطفأ ما لم COUNCIL_QWEN_ENABLED=1. المقاعد الصامتة/الفاشلة تُتخطى ولا تحجب.', 'Gemini advisory (voting=False); Qwen off unless COUNCIL_QWEN_ENABLED=1. Silent/failed seats are skipped and never block.')}</div>`;
+  return panel({ ar: 'الميزانية اليومية المشتركة', en: 'Shared daily budget', tag: ['run', chip(t('غير مربوط بعد', 'not wired yet'), 'dash nw')], src: 'COUNCIL_DAILY_CAP=350 · agent_council.py:104', demo: false, body,
+    tipDo: ['حصة الاستدعاءات اليومية المشتركة (350)', 'Shared daily call cap (350)'], opens: ['الرقيب', 'Raqeeb'] });
 }
 
 /* ---------------- Council (sec 1 row 8 + fixes) ---------------- */
@@ -349,8 +373,8 @@ export function agentsPage(m) {
 /* ---------------- Master on/off (sec 10) + decisions ---------------- */
 export function masterPage(m) {
   const decisions = isS(m) ? [
-    ['D10', t('الخيارات للعرض فقط؟ وتوقيت ربط سهم؟', 'Options read-only only? Sahm timing?'), own('A13') + ' ' + t('لوحة قراءة فقط؛ سهم يُربط عند بدء الأسهم', 'read-only panel; Sahm when stocks start')],
-    ...[['D-S1', 'AAOIFI ratios'], ['D-S2', t('سهم الوسيط والمصدر الأساسي', 'Sahm primary broker & data')], ['D-S3', 'SPY/TASI −2% · −1.5%/15m · breaker'], ['D-S4', 'Tadawul T+2 · US T+1'], ['D-S5', t('15 د قبل و10 د بعد', '15 min before, 10 after')], ['D-S6', t('الجولة من افتتاح الجلسة', 'session-aligned')], ['D-S7', t('لا جولة جديدة قبل الإغلاق بأقل من 20 د', 'no new round <20 min to close')], ['D-S8', t('45 د للعاجل؛ 24 س للإفصاح بحركة ≤5٪', '45 min urgent; 24h filings, move ≤5%')], ['D-S9', 'ADV ≥ $20M · spread ≤ 0.15% · TASI ≥ SAR 5M · ATR×2 ≥ 0.8%'], ['D-S10', t('العقود الآجلة لا تُعرض', 'index futures NOT shown')], ['D-S11', t('مراقبة فقط', 'watch only')], ['D-S12', t('≥ 30 يوم تداول', '≥ 30 trading days')]].map(x => [x[0], '—', own('A13') + ' ' + esc(x[1])]),
+    ['D10', t('الخيارات للعرض فقط؟ وتوقيت ربط سهم؟', 'Options read-only only? Sahm timing?'), prop('A13', 'D10') + ' ' + t('لوحة قراءة فقط؛ سهم يُربط عند بدء الأسهم', 'read-only panel; Sahm when stocks start')],
+    ...[['D-S1', 'AAOIFI ratios'], ['D-S2', t('سهم الوسيط والمصدر الأساسي', 'Sahm primary broker & data')], ['D-S3', 'SPY/TASI −2% · −1.5%/15m · breaker'], ['D-S4', 'Tadawul T+2 · US T+1'], ['D-S5', t('15 د قبل و10 د بعد', '15 min before, 10 after')], ['D-S6', t('الجولة من افتتاح الجلسة', 'session-aligned')], ['D-S7', t('لا جولة جديدة قبل الإغلاق بأقل من 20 د', 'no new round <20 min to close')], ['D-S8', t('45 د للعاجل؛ 24 س للإفصاح بحركة ≤5٪', '45 min urgent; 24h filings, move ≤5%')], ['D-S9', 'ADV ≥ $20M · spread ≤ 0.15% · TASI ≥ SAR 5M · ATR×2 ≥ 0.8%'], ['D-S10', t('العقود الآجلة لا تُعرض', 'index futures NOT shown')], ['D-S11', t('مراقبة فقط', 'watch only')], ['D-S12', t('≥ 30 يوم تداول', '≥ 30 trading days')]].map(x => [x[0], '—', (x[0] === 'D-S2' ? own('A13') : prop('A13', x[0])) + ' ' + esc(x[1])]),
   ] : [
     ['D1', t('نقل مقعد Claude للتدفقات/السيولة في الكود؟', 'Move Claude seat to flows in code?'), own('A10') + ' ' + t('Claude = تدفقات المال؛ تعديل الكود معلّق', 'Claude = money flows; code change pending')],
     ['D2', t('قناة تحكم موثّقة للزر الرئيسي / محادثة المالك؟', 'Authenticated control channel?'), t('مفتوح', 'open')],
@@ -360,7 +384,7 @@ export function masterPage(m) {
     ['D7', t('أدنى رتبة للتصويت الحي؟', 'Minimum rank for live vote?'), t('مفتوح', 'open')],
     ['D8', t('إبقاء هدف +5٪ اليومي؟', 'Keep daily +5% target?'), own('A6') + ' ' + t('مهمة الـ5٪ هدف فقط', '5% mission, target only')],
     ['D9', t('رفع حد 350 أو تقليل استدعاءات المخطط؟', 'Raise 350 cap or cut planner calls?'), t('مفتوح', 'open')],
-    ['D10', t('الأسهم: الخيارات للعرض فقط؟ توقيت سهم؟', 'Stocks: options read-only? Sahm timing?'), own('A13')],
+    ['D10', t('الأسهم: الخيارات للعرض فقط؟ توقيت سهم؟', 'Stocks: options read-only? Sahm timing?'), prop('A13', 'D10')],
     ['D11', t('ترتيب دمج المسودات؟', 'Merge order for drafts?'), t('مفتوح', 'open')], ['D12', t('تشغيل ROUNDS_MODE=shadow الآن؟', 'Turn on ROUNDS_MODE=shadow now?'), t('مفتوح', 'open')],
     ['D13', t('مصدر حزمة المعرفة والمكتبات؟', 'Source of truth for knowledge pack?'), t('مفتوح', 'open')],
     ['D14', t('حصة الاستخبارات 1→2', 'Intel quota 1→2'), own('A7') + ' ' + t('بعد 4 انتصارات متتالية، بلا شرط عدد صفقات', 'after 4 wins in a row, no trade-count condition')],
@@ -541,8 +565,8 @@ export function intelNewsPanel() {
   });
 }
 
-/* ---------- Execution journey (map sec 3 lines 112–126; handoff takhtoukh-a-to-z execution map) ---------- */
-export function executionPage(m) {
+/* ---------- Execution journey (map sec 3 lines 112–126). Lives inside #events (decisions log); the separate #execution page was removed. ---------- */
+export function executionJourneyPanel(m) {
   const steps = [
     ['الكشف', 'Detection', 'تنبيه انفجار أو عملة جديدة أو حدث استخبارات ← الناقل يوقظ الوكلاء.', 'explosion_alert / new_coin / intel event → the bus wakes the agents.', 'nw'],
     ['الترشيح', 'Nomination', 'الوكلاء يرشحون وG يرتب بـ g_score. مقعد استخبارات واحد محجوز (يصير 2 بعد 4 انتصارات استخبارات متتالية، A7).', 'Agents nominate; G ranks by g_score. 1 reserved intel seat (2 after 4 intel wins in a row, A7).', 'live'],
@@ -557,5 +581,5 @@ export function executionPage(m) {
   ];
   const st = k => k === 'live' ? `<span class="chip live">${t('يظهر مباشرة', 'shown live')}</span>` : `<span class="chip dash nw">${t('غير مربوط بعد', 'not wired yet')}</span>`;
   const body = `<ol class="journey">${steps.map((x, i) => `<li><span class="jn n">${i + 1}</span><div><b>${esc(t(x[0], x[1]))}</b> ${st(x[4])}<div class="sm">${esc(t(x[2], x[3]))}</div></div></li>`).join('')}</ol>`;
-  return pageHead('رحلة التنفيذ', 'Execution journey', 'execution', liveStrip()) + `<div class="grid g2">${panel({ ar: 'من الكشف إلى النتيجة', en: 'From detection to result', tag: ['run'], src: 'CHATGPT_MAP_ORIGINAL.md §3 · takhtoukh-a-to-z', demo: false, body, tipDo: ['خطوات الصفقة كما في الخريطة', 'Trade steps as in the map'] })}${LV.squares()}${LV.partners()}${LV.checks()}${LV.war()}${LV.pnl()}</div>`;
+  return panel({ ar: 'من الكشف إلى النتيجة', en: 'From detection to result', tag: ['run'], src: 'CHATGPT_MAP_ORIGINAL.md §3 · takhtoukh-a-to-z', demo: false, body, tipDo: ['خطوات الصفقة كما في الخريطة', 'Trade steps as in the map'] });
 }
