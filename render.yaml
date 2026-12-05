@@ -1,0 +1,18 @@
+services:
+  - type: web
+    runtime: static
+    name: takhtoukh-site
+    buildCommand: echo "static site, no build"
+    staticPublishPath: ./public
+    pullRequestPreviewsEnabled: false
+    routes:
+      - type: rewrite
+        source: /api/data
+        destination: https://council-status.onrender.com/v/kR7mQ2pL9xN4vC8wT1yB6hJ3sD5fG0aZuEiXqP2n/data
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /api/*
+        name: Cache-Control
+        value: no-store
