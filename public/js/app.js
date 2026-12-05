@@ -83,6 +83,7 @@ function parse() {
   if (h === 'stocks' || h === 'crypto') { S.mode = h; save(); return 'home'; }
   const m = h.match(/^(stocks|crypto)\/(.+)$/); if (m) { S.mode = m[1]; save(); h = m[2]; }
   if (h === 'block' && S.mode === 'crypto') return 'rounds';
+  if (h === 'us' || h === 'tasi') { S.mode = 'stocks'; S.venue = h === 'us' ? 'US' : 'TASI'; save(); }
   return h;
 }
 function render() {
@@ -108,7 +109,7 @@ function render() {
     wireScene();
     /* intel news feed: not wired on the live site (demo items removed) */
   }
-  if (route === 'home' && S.mode === 'stocks') mountGraph($('#sgraph'));
+  if (['home', 'us', 'tasi'].includes(route) && S.mode === 'stocks') mountGraph($('#sgraph'));
   fillLive();
   window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent('tk:rendered', { detail: { route, mode: S.mode } }));

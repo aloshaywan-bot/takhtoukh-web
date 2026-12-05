@@ -91,28 +91,79 @@ function crashGate() {
 }
 
 
-/* ---------- PR #111 «Shadow US and Tadawul rounds» (OPEN, not merged) — layout only, no data ---------- */
-const SH_NOTE = (ar, en) => `<div class="sticky-note">${t(ar, en)}</div>`;
-function shadowMarket(k) {
-  const tasi = k === 'tasi';
-  const name = tasi ? ['الأسهم السعودية', 'Saudi stocks (Tadawul)'] : ['الأسهم الأمريكية', 'US stocks'];
-  const idx = tasi ? 'TASI' : 'SPY';
-  const banner = `<div class="ribbon-warn">${t('تجربة (ظل) — بانتظار دراية. لا توجد بيانات حية ولا أوامر حقيقية. التصميم يتبع PR #111 (لم يُدمج بعد).', 'Trial (shadow) — waiting for Derayah. No live data and no real orders. Layout follows PR #111 (not merged yet).')}</div>`;
-  const P = (ar, en, nar, nen) => panel({ ar, en, tag: ['sh'], src: 'PR #111 · ' + idx, body: SH_NOTE(nar, nen), tipDo: [nar, nen] });
-  return pageHead(name[0], name[1], k, chip(t('تجربة (ظل) — بانتظار دراية', 'Trial (shadow) — waiting for Derayah'), 'acc dash')) + banner + `<div class="grid g2">
-    ${P('الجلسة والافتتاح القادم', 'Session & next open', tasi ? 'جلسة تداول وموعد الافتتاح القادم بتوقيت الرياض.' : 'جلسة السوق الأمريكي وموعد الافتتاح القادم بتوقيت الرياض.', 'Session and next open, Asia/Riyadh time.')}
-    ${P('الخانات الست', 'The six squares', 'ست خانات لكل جولة ظل.', 'Six squares per shadow round.')}
-    ${P('المرشحون', 'Candidates', 'الأسهم المرشحة للجولة.', 'Stocks nominated for the round.')}
-    ${P('درجات الشركاء مقابل 65', 'Partner scores vs 65', 'درجة كل شريك ومتوسطها مقابل حد 65.', 'Each partner score and the average vs the 65 line.')}
-    ${P('نتائج الشارت', 'Chart results', 'نتائج فحوص الشارت لكل مرشح.', 'Chart check results per candidate.')}
-    ${P('مراكز الظل', 'Shadow positions', 'مراكز افتراضية فقط بالنسبة المئوية.', 'Hypothetical positions only, in percent.')}
-    ${P('قفل الانهيار — ' + idx, 'Crash latch — ' + idx, 'قفل الانهيار خاص بهذا السوق (' + idx + ').', 'Crash latch for this market (' + idx + ').')}
-  </div>`;
+/* ---------- Full venue pages: complete copy of the crypto page structure (A11 + owner 5 Dec), one per venue ---------- */
+const TRIAL = () => t('تجربة (ظل) — بانتظار دراية', 'Trial (shadow) — waiting for Derayah');
+const missing = (ar, en) => `<div class="sticky-note">${t('ينقصه: ', 'Missing: ')}${t(ar, en)}</div>`;
+const VENUE = {
+  us: { code: 'US', idx: 'SPY', name: ['الأسهم الأمريكية', 'US stocks'], cur: 'USD', settle: 'T+1', tz: 'America/New_York', hours: '04:00–09:30 · 09:30–16:00 · 16:00–20:00 ET', regular: '09:30–16:00 ET', open: '09:30 ET', days: [1, 2, 3, 4, 5], rounds: US.rounds, liq: [[t('ADV (20 جلسة)', 'ADV (20 sessions)'), '≥ $20M'], [t('السبريد', 'spread'), '≤ 0.15%'], ['ATR×2', '≥ 0.8%']], macro: ['US CPI', 'FOMC', 'NFP'], filings: ['8-K', '10-Q', '10-K', 'Form 4'], breaker: true },
+  tasi: { code: 'TASI', idx: 'TASI', name: ['الأسهم السعودية', 'Saudi stocks (Tadawul)'], cur: 'SAR', settle: 'T+2', tz: 'Asia/Riyadh', hours: '09:30–10:00 · 10:00–15:00 · 15:00–15:10 · 15:10–15:20', regular: '10:00–15:00', open: '10:00', days: [0, 1, 2, 3, 4], rounds: TASI.rounds, liq: [[t('ADV', 'ADV'), '≥ SAR 5M'], ['ATR×2', '≥ 0.8%']], macro: [t('التضخم السعودي', 'Saudi CPI')], filings: [t('إفصاحات تداول', 'Tadawul disclosures')], breaker: false },
+};
+function venueRound(V) {
+  const cells = Array.from({ length: V.rounds }, (_, i) => `<i>${i + 1}</i>`).join('');
+  const seats = [0, 1, 2, 3, 4, 5].map(i => i === 5 ? `<div class="seat intel"><span class="coin empty">—</span><span class="lbl">${t('مقعد الاستخبارات', 'intel seat')}</span></div>` : `<div class="seat">${coin(null)}<span class="lbl">${t('خانة', 'square')} ${i + 1}</span></div>`).join('');
+  const body = `<div class="row sb"><span class="big">${t('الجولة 3×20د', 'Round 3×20m')}</span>${chip(TRIAL(), 'acc dash')}${chip(`<bdi class="n">${V.code}</bdi>`, '')}</div>
+   <div class="sm" style="margin:4px 0">${t('شريط الجلسة العادية', 'regular-session bar')} <bdi class="n">${V.regular}</bdi> · ${t('حتى', 'up to')} <bdi class="n">${V.rounds}</bdi> ${t('جولة', 'rounds')} ${own('A13', 'D-S6/D-S7')}</div>
+   <div class="cells" style="grid-template-columns:repeat(${V.rounds},1fr)">${cells}</div>
+   <div class="sm" style="margin-top:6px">${t('الجولة الحالية — 6 خانات', 'current round — 6 squares')}</div><div class="seats6">${seats}</div>
+   <div class="sm" style="margin-top:6px">${t('التالية (مسار شبح)', 'next (ghost path)')}</div><div class="seats6">${Array.from({ length: 6 }, () => '<div class="seat ghost"></div>').join('')}</div>
+   ${missing('الجولة الحالية ومرشحوها من محرك جولات الأسهم (/council/stocks-rounds) — غير موجودة في /api/data.', 'the current round and its candidates from the stocks round engine (/council/stocks-rounds) — not in /api/data.')}`;
+  return panel({ num: '01', ar: 'نافذة الجولة / البلوك — ' + t(...V.name), en: 'Round / block window — ' + V.name[1], tag: ['sh', own('A8')], src: '/council/stocks-rounds (' + V.code + ')', demo: false, body, cls: 'span2',
+    tipDo: ['20 دقيقة في الجلسة العادية لهذا السوق، حتى 6 أسهم معًا', '20 minutes in this venue\'s regular session, up to 6 stocks together'], opens: ['#rounds', '#rounds'] });
+}
+function venuePage(k) {
+  const V = VENUE[k]; const d = dec();
+  const P = (ar, en, src, body, extra = {}) => panel({ ar, en, tag: extra.tag || ['sh'], src, body, cls: extra.cls || '', demo: extra.demo, tipDo: extra.tipDo || [ar, en], opens: extra.opens || ['—', '—'] });
+  const tiles = [['chart', 'الشارت والشموع', 'Chart'], ['rounds', 'الجولة', 'Round'], ['council', 'المجلس', 'Council'], ['partners', 'غرفة الشركاء', 'Partners room'], ['partners-chat', 'محادثة الشركاء', 'Partners chat'], ['suggestions', 'غرفة الاقتراحات', 'Suggestions'], ['events', 'سجل القرارات', 'Decision log'], ['hawk', 'عين الصقر', 'Hawk eye'], ['gaps', 'ماسح الفجوات', 'Gap scanner'], ['intel', 'الاستخبارات', 'Intel'], ['academy', 'الأكاديمية', 'Academy'], ['agents', 'الوكلاء ومهمة 5٪', 'Agents & 5%'], ['session', 'ساعة الجلسات', 'Session clock'], ['halal', 'الفحص الشرعي', 'Halal screen'], ['earnings', 'تقويم النتائج', 'Earnings'], ['filings', 'الإفصاحات', 'Filings'], ['sectors', 'القطاعات والمؤشرات', 'Sectors'], ['halts', 'الإيقافات', 'Halts'], ['settlement', 'التسوية والنقد', 'Settlement'], ['dividends', 'التوزيعات', 'Dividends'], ['macro', 'التقويم الاقتصادي', 'Macro'], ['options', 'الخيارات — عرض فقط', 'Options (read-only)'], ['raqeeb', 'الرقيب', 'Raqeeb'], ['registry', 'المفاتيح', 'Keys'], ['wiring', 'الأسلاك', 'Wiring'], ['master', 'زر التشغيل والبوابات', 'Master & gates']]
+    .map(([r, ar, en]) => `<a class="tile" href="#${r}"><b>${esc(t(ar, en))}</b><small>#${r} · ${V.code}</small></a>`).join('');
+  const week = `<div class="week">${['أحد|Sun', 'اثنين|Mon', 'ثلاثاء|Tue', 'أربعاء|Wed', 'خميس|Thu', 'جمعة|Fri', 'سبت|Sat'].map((x, i) => `<i class="${V.days.includes(i) ? 'on' : ''}">${esc(t(...x.split('|')))}</i>`).join('')}</div>`;
+  return pageHead(V.name[0], V.name[1], k, chip(TRIAL(), 'acc dash')) +
+   `<div class="ribbon-warn">${TRIAL()} · ${t('نسخة كاملة من هيكل صفحة الكريبتو لسوق', 'Full copy of the crypto page structure for')} <bdi class="n">${V.code}</bdi>. ${t('لا توجد بيانات أسهم حية ولا أوامر حقيقية — الموقع للقراءة فقط.', 'No live stock data and no real orders — the site is read-only.')}</div>
+   <div class="hero" id="sgraph"><div class="hcap">${chip(t('الغراف — الجولة الحالية', 'graph — current round'), 'acc')}${chip(TRIAL(), 'dash')}</div><canvas></canvas><div class="lbls"></div></div>
+   <h3 style="margin:14px 0 8px">${t('الأساسيات', 'Basics')}</h3>
+   <div class="grid g2">${venueRound(V)}
+    ${P('الجلسة — ' + V.code, 'Session — ' + V.code, t('ساعات منشورة', 'published hours'), kv([[t('المنطقة الزمنية', 'time zone'), `<bdi class="n">${V.tz}</bdi>`], [t('الساعات', 'hours'), `<bdi class="n">${V.hours}</bdi>`], [t('أول جولة', 'first round'), `<bdi class="n">${V.open}</bdi>`]]) + week + `<div class="sm">${t('الجولات في الجلسة العادية فقط؛ ما قبل/بعد الجلسة والمزادات مراقبة فقط (A13 D-S11).', 'Rounds in the regular session only; pre/after and auctions are watch-only (A13 D-S11).')}</div>`, { demo: false, tag: ['sh', own('A13')] })}
+    ${P('الخانات الست', 'The six squares', '/council/stocks-rounds', missing('رموز الخانات الست وحالتها لسوق ' + V.code + '.', 'the six square symbols and status for ' + V.code + '.'), { cls: 'span2' })}
+    ${P('درجات ثقة الشركاء مقابل 65', 'Partner confidence vs 65', 'partners_room (stocks)', `<div class="sticky-note">${t('الشارت (ChatGPT) والتدفقات (Claude) والرياضيات (G)، أوزان متساوية، المتوسط ≥65 = دخول (A16).', 'Chart (ChatGPT), flows (Claude), math (G), equal weights, average ≥65 = enter (A16).')}</div>`)}
+    ${P('فحوص الشارت +2/+7/+12', 'Chart checks +2/+7/+12', 'regular-session bars', `<div class="sticky-note">${t('2 من 3 على أشرطة الجلسة العادية فقط؛ ما قبل الافتتاح «خارج الجلسة».', '2 of 3 on regular-session bars only; pre-market is «off-session».')}</div>`)}
+    ${P('الصفقات والربح/الخسارة — ' + V.cur, 'Trades & P/L — ' + V.cur, '/stocks/trades', `<div class="sticky-note">${t('دفتر', 'Ledger')} <bdi class="n">${V.cur}</bdi> ${t('منفصل؛ لا يُخلط مع الكريبتو ولا مع السوق الآخر.', 'is separate; never mixed with crypto or the other venue.')}</div>`)}
+    ${P('بوابة الانهيار — ' + V.idx, 'Crash gate — ' + V.idx, '/stocks/breadth', `<div class="sticky-note">${t('الانهيار = ', 'Crash = ')}<bdi class="n">${V.idx}</bdi> ${t('−2٪ من إغلاق أمس، أو −1.5٪ في 15 د، أو قاطع رسمي (A13 D-S3).', '−2% from prior close, or −1.5% in 15 min, or an official breaker (A13 D-S3).')}</div>`, { tag: ['sh', own('A13', 'D-S3')] })}
+    ${SH.missionRing(M)}
+    ${SH.gatesPanel(M)}
+    ${SH.oldPlannerTile()}
+   </div>
+   <h3 style="margin:18px 0 8px">${t('الشارت', 'Chart')}</h3>
+   <div class="grid g2">
+    ${P('الشارت والشموع — ' + V.code, 'Chart & candles — ' + V.code, '/stocks/bars', `<div class="sticky-note">${t('شموع 1m/5m/15m/1h/يومي، نافذة دراسة 10/20/30 جلسة، علامات دخول/وقف −3٪/هدف/سلّم. بوابة السوق: ', 'Candles 1m/5m/15m/1h/daily, study window 10/20/30 sessions, entry / −3% stop / target / ladder marks. Market gate: ')}<bdi class="n">${V.idx}</bdi></div>`, { cls: 'span2' })}
+    ${P('القراءة الرياضية', 'Math reading', 'math_reading (A9/A12)', `<div class="sticky-note">${t('فلتر فقط: قد تحجب اسمًا ضعيفًا، لا تفرض دخولًا ولا ترخّي وقف −3٪.', 'Filter only: may block a weak name, never forces entry or loosens the −3% stop.')}</div>`, { tag: ['sh', own('A9')] })}
+    ${P('عتبات السيولة — ' + V.code, 'Liquidity thresholds — ' + V.code, 'OWNER_DECISIONS A13 D-S9', kv(V.liq.map(x => [x[0], n(x[1])])), { demo: false, tag: [own('A13', 'D-S9')] })}
+   </div>
+   <h3 style="margin:18px 0 8px">${t('الغرف', 'Rooms')}</h3>
+   <div class="grid g2">${SH.councilPanel(M)}${SH.partnersPanel(M)}
+    ${P('غرفة الاقتراحات', 'Suggestions room', '/council/status', `<div class="sticky-note">${t('نوافذ 6 س من 00:00 الرياض؛ آخر 10 د لا دخول ولا جولة جديدة داخل الجلسة.', '6h windows from 00:00 Riyadh; last 10 min no entries and no new round inside the session.')}</div>`)}
+    ${P('محادثة الشركاء', 'Partners chat', '#partners-chat', `<a class="tile" href="#partners-chat"><b>${t('افتح محادثة الشركاء', 'Open partners chat')}</b><small>#partners-chat</small></a>`, { demo: false, tag: ['plan'] })}
+   </div>
+   <h3 style="margin:18px 0 8px">${t('الأكاديمية والوكلاء', 'Academy & agents')}</h3>
+   <div class="grid g2">
+    ${P('الأكاديمية — منهج الأسهم', 'Academy — stocks curriculum', '/council/academy', `<ul class="l"><li>${t('منهج الأسهم', 'stocks curriculum')}</li><li>${t('دروس الفحص الشرعي', 'Sharia screen lessons')}</li><li>${t('دروس الجلسات والتسوية', 'sessions & settlement lessons')} (<bdi class="n">${V.settle}</bdi>)</li></ul><div class="sticky-note">${t('درجات تنبؤ الكريبتو لا تُنسخ للأسهم.', 'Crypto prediction grades are not copied to stocks.')}</div><a href="#academy">${t('الأكاديمية ←', 'Academy →')}</a>`, { demo: false, tag: ['plan'] })}
+    ${P('الوكلاء ومهمة 5٪', 'Agents & 5% mission', 'stocks day-book', `<div class="sticky-note">${t('درجات الأسهم منفصلة عن الكريبتو. هدف الأسهم غير محدد بعد (A15).', 'Stocks scores are separate from crypto. Stocks profit target not set yet (A15).')}</div>`)}
+   </div>
+   <h3 style="margin:18px 0 8px">${t('خاص بالأسهم', 'Stocks-only')}</h3>
+   <div class="grid g2">
+    ${P('الفحص الشرعي', 'Halal screen', '/stocks/sharia', `<div class="sticky-note">${t('نسب أيوفي: دين بفائدة <30٪، نقد بفائدة <30٪، دخل غير حلال <5٪. نقص البيانات = لا ترشيح (A13 D-S1).', 'AAOIFI ratios: interest debt <30%, interest cash <30%, non-halal income <5%. Missing data = cannot be nominated (A13 D-S1).')}</div>`, { tag: ['sh', own('A13', 'D-S1')] })}
+    ${P('تقويم النتائج', 'Earnings', '/stocks/earnings', `<div class="sticky-note">${t('لا دخول قبل النتائج بـ 24 ساعة.', 'No entry 24h before earnings.')}</div>`)}
+    ${P('الإفصاحات', 'Filings', k === 'us' ? 'SEC EDGAR' : 'Tadawul', `<div class="row">${V.filings.map(x => chip(esc(x), 'dash')).join('')}</div>`)}
+    ${P('القطاعات والاتساع — ' + V.idx, 'Sectors & breadth — ' + V.idx, '/stocks/breadth', `<div class="sticky-note">${t('العقود الآجلة للمؤشرات لا تُعرض (A13 D-S10).', 'Index futures are not shown (A13 D-S10).')}</div>`)}
+    ${P(V.breaker ? 'الإيقافات و LULD والقواطع' : 'الإيقافات وحدود التذبذب', V.breaker ? 'Halts, LULD & breakers' : 'Halts & fluctuation limits', '/stocks/halts', `<div class="sticky-note">${V.breaker ? t('القاطع الرسمي يمنع الدخول الجديد.', 'An official breaker blocks new entries.') : t('حدود تداول الرسمية كما ينشرها السوق.', 'Official Tadawul limits as published.')}</div>`)}
+    ${P('التسوية والنقد — ' + V.cur, 'Settlement & cash — ' + V.cur, '/stocks/settlement', kv([[t('دورة التسوية', 'settlement cycle'), n(V.settle)]]) + `<div class="sticky-note">${t('حساب نقدي فقط؛ لا هامش ولا اقتراض ولا فائدة. لا تُعرض أرصدة.', 'Cash account only; no margin, borrowing or interest. No balances shown.')}</div>`, { tag: ['sh', own('A13', 'D-S4')] })}
+    ${P('التوزيعات', 'Dividends', '/stocks/dividends', `<div class="sticky-note">${t('يوم الاستحقاق = تحذير فقط (A13 بند 16).', 'Ex-dividend day = warning only (A13 item 16).')}</div>`)}
+    ${P('التقويم الاقتصادي', 'Macro calendar', '/stocks/macro', `<div class="row">${V.macro.map(x => chip(esc(x), 'dash')).join('')}</div><div class="sticky-note">${t('خمول 15 د قبل و10 د بعد (A13 D-S5).', 'Idle 15 min before, 10 after (A13 D-S5).')}</div>`, { tag: ['sh', own('A13', 'D-S5')] })}
+   </div>
+   <h3 style="margin:18px 0 8px">${t('كل صفحات', 'All pages for')} <bdi class="n">${V.code}</bdi></h3><div class="tiles">${tiles}<a class="tile stk" href="#${k === 'us' ? 'tasi' : 'us'}"><b>${esc(t(...VENUE[k === 'us' ? 'tasi' : 'us'].name))}</b><small>#${k === 'us' ? 'tasi' : 'us'}</small></a><a class="tile stk" href="#crypto"><b>${t('كريبتو', 'Crypto')}</b><small>#crypto</small></a></div>`;
 }
 
 export const STOCK_PAGES = {
-  tasi: { ar: 'الأسهم السعودية', en: 'Saudi stocks (Tadawul)', group: 1, tag: 'sh', render: () => shadowMarket('tasi') },
-  us: { ar: 'الأسهم الأمريكية', en: 'US stocks', group: 1, tag: 'sh', render: () => shadowMarket('us') },
+  us: { ar: 'الأسهم الأمريكية', en: 'US stocks', group: 1, tag: 'sh', render: () => venuePage('us') },
+  tasi: { ar: 'الأسهم السعودية', en: 'Saudi stocks (Tadawul)', group: 1, tag: 'sh', render: () => venuePage('tasi') },
   home: {
     ar: 'الرئيسية / السوق', en: 'Home / market', group: 1,
     render() {
