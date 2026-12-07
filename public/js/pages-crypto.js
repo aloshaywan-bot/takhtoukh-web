@@ -31,6 +31,18 @@ function roundPanel(big) {
 
 /* ---------- pages ---------- */
 export const CRYPTO_PAGES = {
+  // T-187 / T-186: Takhtoukh 2 + A62 (simulation, read-only). Additive on main; home content is unchanged.
+  't2-rules': { ar: 'قواعد اختيار العملات', en: 'Coin-selection rules', group: 0, tag: 'sh', render: () => pageHead('قواعد اختيار العملات', 'Coin-selection rules', 't2-rules', tag('sh')) + `<div class="t2-page" data-a62-mount="rules"></div>` },
+  't2-mmb': { ar: 'الماذربورد', en: 'Motherboard', group: 0, tag: 'sh', render: () => pageHead('الماذربورد', 'Motherboard', 't2-mmb', tag('sh')) + `<div class="t2-page" data-a62-mount="mmb"></div>` },
+  't2-deepseek': { ar: 'مرحلة DeepSeek', en: 'DeepSeek stage', group: 0, tag: 'sh', render: () => pageHead('مرحلة DeepSeek', 'DeepSeek stage', 't2-deepseek', tag('sh')) + `<div class="t2-page" data-a62-mount="deepseek"></div>` },
+  't2-scorers': { ar: 'المقيّمون الأربعة', en: 'The four scorers', group: 0, tag: 'sh', render: () => pageHead('المقيّمون الأربعة', 'The four scorers', 't2-scorers', tag('sh')) + `<div class="t2-page" data-a62-mount="scorers"></div>` },
+  // T-186 / A62: the full round pipeline and the boards, read from the MMB (simulation only).
+  pipeline: { ar: 'مسار الجولة (A62)', en: 'Round pipeline (A62)', group: 0, tag: 'sh', render: () => pageHead('مسار الجولة (A62)', 'Round pipeline (A62)', 'pipeline', tag('sh')) + `<div data-a62-mount="pipeline"></div>` },
+  'today-coins': { ar: 'عملات اليوم', en: "Today's coins", group: 0, tag: 'sh', render: () => pageHead('عملات اليوم', "Today's coins", 'today-coins', tag('sh')) + `<div data-a62-mount="today"></div>` },
+  'week-board': { ar: 'اللوحة الأسبوعية', en: 'Weekly board', group: 0, tag: 'sh', render: () => pageHead('اللوحة الأسبوعية', 'Weekly board', 'week-board', tag('sh')) + `<div data-a62-mount="week"></div>` },
+  'month-board': { ar: 'اللوحة الشهرية', en: 'Monthly board', group: 0, tag: 'sh', render: () => pageHead('اللوحة الشهرية', 'Monthly board', 'month-board', tag('sh')) + `<div data-a62-mount="month"></div>` },
+  'year-board': { ar: 'خسائر ونجاح عملات الجدول', en: 'Table coins: wins & losses (yearly)', group: 0, tag: 'sh', render: () => pageHead('خسائر ونجاح عملات الجدول', 'Table coins: wins & losses (yearly)', 'year-board', tag('sh')) + `<div data-a62-mount="year"></div>` },
+  't2-status': { ar: 'حالة المحاكاة', en: 'Simulation status', group: 0, tag: 'sh', render: () => pageHead('حالة المحاكاة', 'Simulation status', 't2-status', tag('sh')) + `<div class="t2-page" data-a62-mount="status"></div>` },
   home: {
     ar: 'الرئيسية / السوق', en: 'Home / market', group: 1,
     render() {

@@ -60,7 +60,7 @@ function shell() {
    <div class="bar2"><span class="src">${dots}</span>${metro}<span class="ctr" data-live="hdr-today"></span></div>
    ${st ? sessionRibbon() : ''}`;
 }
-const GROUPS = { 1: ['السوق', 'MARKET'], 2: ['الانفجارات والميم', 'EXPLOSIONS & MEMES'], 3: ['الغرف', 'ROOMS'], 4: ['الأكاديمية والوكلاء', 'ACADEMY & AGENTS'], 5: ['النظام', 'SYSTEM'], 6: ['خاص بالأسهم', 'STOCKS-ONLY'] };
+const GROUPS = { 0: ['تختوخ 2', 'TAKHTOUKH 2'], 1: ['السوق', 'MARKET'], 2: ['الانفجارات والميم', 'EXPLOSIONS & MEMES'], 3: ['الغرف', 'ROOMS'], 4: ['الأكاديمية والوكلاء', 'ACADEMY & AGENTS'], 5: ['النظام', 'SYSTEM'], 6: ['خاص بالأسهم', 'STOCKS-ONLY'] };
 const GROUPS_S = { ...GROUPS, 2: ['الفجوات', 'GAPS'] };
 function nav() {
   const P = pages(); const G = S.mode === 'stocks' ? GROUPS_S : GROUPS;
